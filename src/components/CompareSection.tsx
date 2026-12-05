@@ -82,7 +82,7 @@ export function CompareSection() {
         <div className="flex items-center gap-2 mb-2">
           <ArrowRightLeft className="h-6 w-6 text-primary" />
           <h2 className="font-display text-2xl md:text-3xl font-bold">
-            <span className="text-gradient">Compare Domain Hosting</span>
+            Compare Domain Hosting
           </h2>
         </div>
         <p className="text-muted-foreground mb-6">
@@ -102,7 +102,7 @@ export function CompareSection() {
             onChange={(e) => setDomainB(e.target.value)}
             className="h-12 rounded-xl border-2 text-sm pl-4"
           />
-          <Button type="submit" size="lg" className="h-12 px-6 rounded-xl font-display font-semibold shrink-0 bg-gradient-to-r from-primary to-blue-600">
+          <Button type="submit" size="lg" className="h-12 px-6 rounded-xl font-display font-semibold shrink-0 bg-primary">
             <Search className="h-4 w-4 mr-2" />
             Compare
           </Button>
@@ -152,13 +152,13 @@ export function CompareSection() {
               </>
             )}
 
-            <div className="mt-8 rounded-xl border border-primary/20 bg-gradient-to-r from-primary/5 to-purple-500/5 p-5 text-center">
+            <div className="mt-8 rounded-xl border bg-card p-5 text-center">
               <p className="text-sm text-muted-foreground mb-2">Looking for reliable hosting?</p>
               <a
                 href="/go/hostinger"
                 target="_blank"
                 rel="nofollow sponsored noopener noreferrer"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-gradient-to-r from-primary to-blue-600 text-primary-foreground font-display font-semibold text-sm hover:opacity-90 transition-opacity"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary text-primary-foreground font-display font-semibold text-sm hover:opacity-90 transition-opacity"
               >
                 Try Hostinger — Fast & Affordable Hosting →
               </a>

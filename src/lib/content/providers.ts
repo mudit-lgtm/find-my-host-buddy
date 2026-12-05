@@ -707,7 +707,7 @@ export const HOSTS_HUB_ROUTE: RouteContent = {
   faqs: [],
   related: [
     { label: "How to find where a website is hosted", href: "/guides/how-to-find-where-a-website-is-hosted" },
-    { label: "All guides", href: "/guides" },
+    { label: "Blog", href: "/guides" },
   ],
   outbound: [],
   category: "guide",

@@ -93,7 +93,7 @@ export default function Results() {
                 />
               )}
               <h1 className="font-display text-xl sm:text-2xl md:text-3xl font-bold text-foreground">
-                {VIEW_TITLES[view]} · <span className="text-gradient">{decodedDomain}</span>
+                {VIEW_TITLES[view]} · <span className="text-primary">{decodedDomain}</span>
               </h1>
             </div>
 
@@ -176,8 +176,8 @@ export default function Results() {
 
                 {/* Hostinger recommendation */}
                 {showHostingerCTA ? (
-                  <div className="rounded-xl border-2 border-orange-300 bg-gradient-to-r from-orange-50 to-amber-50 p-6 text-center">
-                    <p className="font-display font-bold text-foreground text-lg mb-1">⚡ Upgrade Your Hosting</p>
+                  <div className="rounded-xl border bg-card p-6 text-center">
+                    <p className="font-display font-bold text-foreground text-lg mb-1">Slow or weak result?</p>
                     <p className="text-sm text-muted-foreground mb-4">
                       Your site's performance or security could be improved. Switch to a faster, more secure hosting provider.
                     </p>
@@ -185,21 +185,21 @@ export default function Results() {
                       href="/go/hostinger"
                       target="_blank"
                       rel="nofollow sponsored noopener noreferrer"
-                      className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-purple-600 to-blue-600 text-white font-display font-semibold hover:opacity-90 transition-opacity shadow-lg"
+                      className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-primary text-primary-foreground font-display font-semibold hover:opacity-90 transition-opacity shadow-lg"
                     >
-                      🚀 Try Hostinger — Fast & Affordable →
+                      Compare Hostinger plans (affiliate link)
                     </a>
                   </div>
                 ) : (
-                  <div className="rounded-xl border border-primary/20 bg-gradient-to-r from-primary/5 to-purple-500/5 p-5 text-center">
+                  <div className="rounded-xl border bg-card p-5 text-center">
                     <p className="text-sm text-muted-foreground mb-2">Looking for reliable hosting?</p>
                     <a
                       href="/go/hostinger"
                       target="_blank"
                       rel="nofollow sponsored noopener noreferrer"
-                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-gradient-to-r from-primary to-blue-600 text-primary-foreground font-display font-semibold text-sm hover:opacity-90 transition-opacity"
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary text-primary-foreground font-display font-semibold text-sm hover:opacity-90 transition-opacity"
                     >
-                      Try Hostinger — Fast & Affordable Hosting →
+                      Hostinger hosting (affiliate link)
                     </a>
                   </div>
                 )}
