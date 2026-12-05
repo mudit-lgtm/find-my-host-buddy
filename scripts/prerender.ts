@@ -114,7 +114,7 @@ function buildSchemas(route: RouteContent, url: string): string {
       author: { "@type": "Person", name: AUTHOR.name, url: `${BASE_URL}${AUTHOR.url}`, sameAs: [AUTHOR.github] },
       publisher: { "@type": "Organization", name: "Site Host Finder", url: `${BASE_URL}/`, logo: { "@type": "ImageObject", url: `${BASE_URL}/favicon.svg` } },
     });
-    const section = route.section === "hosts" ? { name: "Hosting providers", item: `${BASE_URL}/hosts` } : { name: "Guides", item: `${BASE_URL}/guides` };
+    const section = route.section === "hosts" ? { name: "Hosting providers", item: `${BASE_URL}/hosts` } : { name: "Blog", item: `${BASE_URL}/guides` };
     blocks.push({
       "@context": "https://schema.org",
       "@type": "BreadcrumbList",

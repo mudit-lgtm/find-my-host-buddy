@@ -47,7 +47,7 @@ export const TOOLS_HUB_ROUTE: RouteContent = {
   sections: [],
   faqs: [],
   related: [
-    { label: "Guides", href: "/guides" },
+    { label: "Blog", href: "/guides" },
     { label: "Hosting provider fingerprints", href: "/hosts" },
   ],
   outbound: [],

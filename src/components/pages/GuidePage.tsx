@@ -7,7 +7,7 @@ import { AUTHOR, formatDate, readingMinutes } from "@/lib/content/author";
 import { ChevronRight } from "lucide-react";
 
 const SECTION_LABEL = {
-  guides: { label: "Guides", href: "/guides" },
+  guides: { label: "Blog", href: "/guides" },
   hosts: { label: "Hosting providers", href: "/hosts" },
 } as const;
 

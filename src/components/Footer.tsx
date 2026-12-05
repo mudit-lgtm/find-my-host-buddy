@@ -1,81 +1,96 @@
 import { Globe } from "lucide-react";
-import { TOOL_ROUTES } from "@/lib/seo/keywordMap";
 
-const toolLinks = [
-  { label: "All tools", href: "/tools" },
-  { label: "Host Checker", href: "/" },
-  ...TOOL_ROUTES.map((r) => ({ label: r.h1.split(" — ")[0].replace(/\(.*\)/, "").trim(), href: r.path })),
+type Link = { label: string; href: string };
+
+const columns: { title: string; links: Link[] }[] = [
+  {
+    title: "Popular tools",
+    links: [
+      { label: "Host checker", href: "/" },
+      { label: "DNS lookup", href: "/tools/dns-lookup" },
+      { label: "WHOIS lookup", href: "/tools/whois-lookup" },
+      { label: "IP checker", href: "/tools/ip-checker" },
+      { label: "SSL checker", href: "/tools/ssl-checker" },
+      { label: "CMS detector", href: "/tools/cms-detector" },
+    ],
+  },
+  {
+    title: "More tools",
+    links: [
+      { label: "Reverse IP lookup", href: "/tools/reverse-ip-lookup" },
+      { label: "HTTP header checker", href: "/tools/http-headers" },
+      { label: "Website down checker", href: "/tools/website-down-checker" },
+      { label: "Port checker", href: "/tools/port-checker" },
+      { label: "Domain compare", href: "/tools/domain-compare" },
+      { label: "All tools", href: "/tools" },
+    ],
+  },
+  {
+    title: "Blog",
+    links: [
+      { label: "Find where a website is hosted", href: "/guides/how-to-find-where-a-website-is-hosted" },
+      { label: "Host checker says Cloudflare?", href: "/guides/website-behind-cloudflare-find-real-host" },
+      { label: "Where is my website hosted?", href: "/guides/find-who-hosts-your-own-website" },
+      { label: "DNS records explained", href: "/guides/dns-records-explained" },
+      { label: "Move a site to a new host", href: "/guides/how-to-move-a-website-to-a-new-host" },
+      { label: "All blog posts", href: "/guides" },
+    ],
+  },
+  {
+    title: "Company",
+    links: [
+      { label: "About", href: "/about" },
+      { label: "Contact", href: "/contact" },
+      { label: "Hosting providers", href: "/hosts" },
+      { label: "Privacy policy", href: "/privacy" },
+      { label: "Terms of service", href: "/terms" },
+      { label: "Disclaimer", href: "/disclaimer" },
+    ],
+  },
 ];
-
-const companyLinks = [
-  { label: "About Us", href: "/about" },
-  { label: "Contact Us", href: "/contact" },
-];
-
-const resourceLinks = [
-  { label: "All guides", href: "/guides" },
-  { label: "Hosting provider fingerprints", href: "/hosts" },
-  { label: "Find where a website is hosted", href: "/guides/how-to-find-where-a-website-is-hosted" },
-  { label: "Host checker says Cloudflare?", href: "/guides/website-behind-cloudflare-find-real-host" },
-  { label: "DNS records explained", href: "/guides/dns-records-explained" },
-];
-
-const legalLinks = [
-  { label: "Privacy Policy", href: "/privacy" },
-  { label: "Terms of Service", href: "/terms" },
-  { label: "Disclaimer", href: "/disclaimer" },
-];
-
-function Column({ title, links }: { title: string; links: { label: string; href: string }[] }) {
-  return (
-    <nav aria-label={title} className="min-w-0">
-      <h3 className="font-display text-xs font-semibold uppercase tracking-widest text-foreground mb-4">
-        {title}
-      </h3>
-      <ul className="space-y-2.5">
-        {links.map((l) => (
-          <li key={l.href}>
-            <a
-              href={l.href}
-              {...(l.href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-              className="block text-sm leading-snug text-muted-foreground hover:text-primary transition-colors"
-            >
-              {l.label}
-            </a>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  );
-}
 
 export function Footer() {
   return (
-    <footer className="border-t bg-card mt-auto">
-      <div className="container max-w-6xl mx-auto px-4 py-12 md:py-14">
-        <div className="mb-10 max-w-md">
-          <a href="/" className="flex items-center gap-2 font-display font-bold text-foreground">
-            <span className="flex h-6 w-6 items-center justify-center rounded bg-gradient-to-br from-blue-500 via-purple-500 to-cyan-500">
-              <Globe className="h-3.5 w-3.5 text-primary-foreground" />
-            </span>
-            <span className="text-gradient">Site Host Finder</span>
-          </a>
-          <p className="mt-3 text-sm text-muted-foreground leading-relaxed">
-            Free host checker, DNS, WHOIS, SSL and CMS detection tools for developers, SEOs and
-            agencies worldwide. No signup, unlimited lookups.
+    <footer className="mt-auto border-t bg-card">
+      <div className="container max-w-6xl mx-auto px-4 pt-12 pb-8">
+        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_1.2fr_1fr] lg:gap-8">
+          <div className="sm:col-span-2 lg:col-span-1">
+            <a href="/" className="inline-flex items-center gap-2 font-display font-bold text-foreground">
+              <span className="flex h-7 w-7 items-center justify-center rounded-md bg-primary">
+                <Globe className="h-4 w-4 text-primary-foreground" />
+              </span>
+              Site Host Finder
+            </a>
+            <p className="mt-3 max-w-xs text-sm leading-relaxed text-muted-foreground">
+              Free tools to find who hosts a website, read its DNS and check its certificate, with guides that explain the results.
+            </p>
+            <p className="mt-4 text-sm text-muted-foreground">
+              <a href="mailto:contact@sitehostfinder.online" className="text-foreground hover:text-primary">contact@sitehostfinder.online</a>
+            </p>
+          </div>
+
+          {columns.map((col) => (
+            <nav key={col.title} aria-label={col.title} className="min-w-0">
+              <p className="font-display text-sm font-semibold text-foreground">{col.title}</p>
+              <ul className="mt-3 space-y-2">
+                {col.links.map((l) => (
+                  <li key={l.href}>
+                    <a href={l.href} className="text-sm leading-snug text-muted-foreground hover:text-primary">
+                      {l.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ))}
+        </div>
+
+        <div className="mt-10 flex flex-col gap-2 border-t pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+          <p>
+            © {new Date().getFullYear()} Site Host Finder. Built and maintained by{" "}
+            <a href="/about" className="text-foreground hover:text-primary">Mudit Agarwal</a>.
           </p>
-        </div>
-
-        <div className="grid gap-8 sm:gap-10 grid-cols-2 lg:grid-cols-4">
-          <Column title="Tools" links={toolLinks} />
-          <Column title="Company" links={companyLinks} />
-          <Column title="Learn" links={resourceLinks} />
-          <Column title="Legal" links={legalLinks} />
-        </div>
-
-        <div className="mt-10 pt-6 border-t flex flex-col sm:flex-row items-center justify-between gap-3 text-sm text-muted-foreground">
-          <p>© {new Date().getFullYear()} Site Host Finder · Built by <a href="/about" className="hover:text-primary">Mudit Agarwal</a></p>
-          <p>Free hosting, DNS &amp; WHOIS lookup tools — accurate worldwide.</p>
+          <p>Some links to hosting providers are affiliate links. <a href="/disclaimer" className="underline hover:text-primary">Disclosure</a></p>
         </div>
       </div>
     </footer>

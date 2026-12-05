@@ -133,6 +133,10 @@ export const HOME_ROUTE: RouteContent = {
     { q: "Can I find the host of a site behind Cloudflare?", a: "The result shows Cloudflare because its proxy answers all traffic and hides the origin server by design. The full report's mail and verification records often hint at the real hosting company." },
     { q: "Is this website hosting checker free?", a: "Yes. It's free with no signup or API key. There's a fair-use limit of about 30 lookups a minute to keep it fast for everyone." },
     { q: "How accurate is the host lookup?", a: "Very accurate for sites not behind a CDN, since we use live resolution and IP ownership data. CDN-fronted sites report the CDN itself, because the origin is intentionally hidden." },
+    { q: "Is the domain registrar the same as the web host?", a: "Not necessarily. The registrar is where the domain name was bought; the host runs the server the website lives on. Many sites register a domain at one company and host at another, so use the WHOIS lookup for the registrar and this checker for the host." },
+    { q: "Why is the server in a different country from the company?", a: "Big sites serve visitors from data centres near them, and cloud providers have regions worldwide. The location shown is where the IP address you were given is based, which can change depending on where you look it up from." },
+    { q: "Can I find out who owns a website?", a: "Often not directly. Most domains use WHOIS privacy, so the owner's name is hidden. The WHOIS lookup shows the registrar, dates and any public details; the site's own About or Contact page is usually the best source." },
+    { q: "Does checking a site's host alert the owner?", a: "No notification is sent. A lookup reads public DNS and IP records and makes one ordinary request to the site, which appears in its server logs like any other visit." },
   ],
   related: [
     { label: "CMS detector", href: "/tools/cms-detector" },
@@ -820,7 +824,7 @@ export const POLICY_ROUTES: RouteContent[] = [
     faqs: [],
     related: [
       { label: "Host Checker", href: "/" },
-      { label: "Guides", href: "/guides" },
+      { label: "Blog", href: "/guides" },
       { label: "Hosting provider fingerprints", href: "/hosts" },
       { label: "Contact", href: "/contact" },
     ],
@@ -945,9 +949,9 @@ const wordCount = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
 
 const MAX_SECTIONS = 7;
 const MAX_PROSE_WORDS = 1100;
-/** Tool pages cap at 4 FAQs (utility-first structure); homepage keeps 4. */
+/** Tool pages cap at 4 FAQs; the homepage shows 8. */
 const FAQ_CAP: Record<string, number> = {
-  "/": 4,
+  "/": 8,
 };
 const DEFAULT_FAQ_CAP = 4;
 

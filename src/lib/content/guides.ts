@@ -830,9 +830,9 @@ function guidesHubBody(): string {
 
 export const GUIDES_HUB_ROUTE: RouteContent = {
   path: "/guides",
-  title: "Guides: Web Hosting, DNS and Website Lookups",
+  title: "Blog: Web Hosting, DNS and Website Lookup Guides",
   description: "Practical guides on finding where a website is hosted, reading DNS records, identifying a CMS, choosing hosting and moving a site without downtime.",
-  h1: "Guides",
+  h1: "Blog: web hosting, DNS and website lookup guides",
   intro: "Practical, tool-backed guides on hosting, domains and DNS, written and maintained by Mudit Agarwal. Each one shows you how to check things yourself, then which of our free tools does it faster.",
   keywords: ["web hosting guides", "dns guides"],
   body: guidesHubBody(),

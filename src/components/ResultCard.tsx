@@ -14,7 +14,7 @@ export function ResultCard({ title, icon: Icon, children, variant = "default", a
   const isHero = variant === "hero";
 
   return (
-    <Card className={`overflow-hidden hover:shadow-md transition-shadow relative ${isHero ? "bg-gradient-to-br from-primary/5 to-card border-primary/20" : ""} ${className}`}>
+    <Card className={`overflow-hidden hover:shadow-md transition-shadow relative ${isHero ? "bg-card border-primary/20" : ""} ${className}`}>
       {accentColor && (
         <div className={`absolute top-0 left-0 right-0 h-1 ${accentColor}`} />
       )}

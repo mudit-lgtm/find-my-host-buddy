@@ -7,8 +7,7 @@ import { WhatIsMyIPTool } from "@/components/tools/WhatIsMyIPTool";
 import { PortCheckerTool } from "@/components/tools/PortCheckerTool";
 import { CompareSection } from "@/components/CompareSection";
 import type { RouteContent } from "@/lib/seo/keywordMap";
-import { highlightKeywords } from "@/lib/seo/highlightKeywords";
-import { ChevronRight, Sparkles } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 
 const VIEW_MAP: Record<string, "dns" | "whois" | "ssl" | "headers" | "ip" | "tech" | undefined> = {
   DnsLookup: "dns",
@@ -18,6 +17,15 @@ const VIEW_MAP: Record<string, "dns" | "whois" | "ssl" | "headers" | "ip" | "tec
   ReverseIpLookup: "ip",
   CmsDetector: "tech",
   Hosting: undefined,
+};
+
+const BUTTON_LABEL: Record<string, string> = {
+  dns: "Look up DNS",
+  whois: "Look up WHOIS",
+  ssl: "Check SSL",
+  headers: "Check headers",
+  ip: "Look up IP",
+  tech: "Detect CMS",
 };
 
 function renderToolWidget(kind: RouteContent["toolComponent"]) {
@@ -34,10 +42,7 @@ function renderToolWidget(kind: RouteContent["toolComponent"]) {
       const view = kind ? VIEW_MAP[kind] : undefined;
       return (
         <div className="flex flex-col items-center text-center">
-          <SearchBar view={view} />
-          <p className="mt-3 text-xs text-muted-foreground">
-            Free · No signup · Unlimited lookups
-          </p>
+          <SearchBar view={view} showTrust={false} buttonLabel={view ? BUTTON_LABEL[view] : "Find Host"} />
         </div>
       );
     }
@@ -107,7 +112,7 @@ export default function ToolPage({ route }: { route: RouteContent }) {
 
 
           {/* THE TOOL — prominent card */}
-          <div className="mt-6 md:mt-8 rounded-2xl border-2 border-primary/20 bg-card p-5 sm:p-6 md:p-8 shadow-lg shadow-primary/5">
+          <div className="mt-6 md:mt-8 rounded-xl border bg-card p-5 sm:p-6 md:p-8">
             {renderToolWidget(route.toolComponent)}
           </div>
 
@@ -117,31 +122,29 @@ export default function ToolPage({ route }: { route: RouteContent }) {
               id="quick-answer"
               className="mt-4 mx-auto max-w-2xl rounded-lg bg-primary/5 border border-primary/20 px-4 py-3 text-sm flex gap-3 items-start"
             >
-              <Sparkles className="h-4 w-4 text-primary mt-0.5 shrink-0" />
               <p className="leading-relaxed text-foreground">
                 <span className="font-semibold text-primary">Quick answer: </span>
-                {highlightKeywords(route.quickAnswer, route.keywords)}
+                {route.quickAnswer}
               </p>
             </div>
           )}
 
           {route.geoNote && (
-            <p className="mt-2 text-center text-xs text-muted-foreground italic">🌐 {route.geoNote}</p>
+            <p className="mt-2 text-center text-xs text-muted-foreground">{route.geoNote}</p>
           )}
         </section>
 
         {/* KEY TAKEAWAYS — AEO answer block right under the tool */}
         {route.keyTakeaways && route.keyTakeaways.length > 0 && (
           <section id="key-takeaways" className="container max-w-3xl mx-auto px-4 pb-4">
-            <div className="rounded-xl border border-primary/20 bg-primary/[0.04] p-4 sm:p-5">
+            <div className="border-l-2 border-primary pl-4 sm:pl-5">
               <h2 className="font-display font-bold text-foreground text-base sm:text-lg mb-3">
                 Key takeaways
               </h2>
-              <ul className="space-y-2 text-sm sm:text-base text-foreground/90">
+              <ul className="list-disc space-y-2 pl-5 text-sm sm:text-base text-foreground/90 marker:text-primary">
                 {route.keyTakeaways.map((k) => (
-                  <li key={k} className="flex gap-2">
-                    <span aria-hidden className="text-primary font-bold mt-0.5">✓</span>
-                    <span>{highlightKeywords(k, route.keywords)}</span>
+                  <li key={k}>
+                    <span>{k}</span>
                   </li>
                 ))}
               </ul>
@@ -182,12 +185,12 @@ export default function ToolPage({ route }: { route: RouteContent }) {
             }
             return (
               <article key={s.heading}>
-                <h2 className="font-display text-lg sm:text-xl md:text-2xl font-bold mb-3 text-foreground border-b-2 border-primary/30 pb-2 inline-block">
+                <h2 className="font-display text-lg sm:text-xl md:text-2xl font-bold mb-3 text-foreground">
                   {s.heading}
                 </h2>
                 {chunks.map((c, i) => (
                   <p key={i} className="text-sm sm:text-base text-muted-foreground leading-relaxed mb-3">
-                    {highlightKeywords(c, route.keywords)}
+                    {c}
                   </p>
                 ))}
                 {s.bullets && s.bullets.length > 0 && (
@@ -195,7 +198,7 @@ export default function ToolPage({ route }: { route: RouteContent }) {
                     {s.bullets.map((b, i) => (
                       <li key={i} className="flex gap-2 pl-1">
                         <span aria-hidden className="text-primary mt-1 font-bold">•</span>
-                        <span>{highlightKeywords(b, route.keywords)}</span>
+                        <span>{b}</span>
                       </li>
                     ))}
                   </ul>
@@ -208,7 +211,7 @@ export default function ToolPage({ route }: { route: RouteContent }) {
 
           {route.useCases && route.useCases.length > 0 && (
             <article>
-              <h2 className="font-display text-lg sm:text-xl md:text-2xl font-bold mb-4 border-b-2 border-primary/30 pb-2 inline-block">
+              <h2 className="font-display text-lg sm:text-xl md:text-2xl font-bold mb-4">
                 Real-world use cases
               </h2>
               <div className="grid gap-3 sm:grid-cols-2">
@@ -224,7 +227,7 @@ export default function ToolPage({ route }: { route: RouteContent }) {
 
           {route.troubleshooting && route.troubleshooting.length > 0 && (
             <article>
-              <h2 className="font-display text-lg sm:text-xl md:text-2xl font-bold mb-4 border-b-2 border-primary/30 pb-2 inline-block">
+              <h2 className="font-display text-lg sm:text-xl md:text-2xl font-bold mb-4">
                 Troubleshooting
               </h2>
               <div className="space-y-3">
@@ -240,14 +243,14 @@ export default function ToolPage({ route }: { route: RouteContent }) {
 
           {route.commonErrors && route.commonErrors.length > 0 && (
             <article id="common-errors">
-              <h2 className="font-display text-lg sm:text-xl md:text-2xl font-bold mb-4 border-b-2 border-primary/30 pb-2 inline-block">
+              <h2 className="font-display text-lg sm:text-xl md:text-2xl font-bold mb-4">
                 Common mistakes &amp; how to fix them
               </h2>
               <dl className="space-y-3">
                 {route.commonErrors.map((e) => (
                   <div key={e.mistake} className="rounded-lg border bg-card p-3 sm:p-4">
-                    <dt className="font-display font-semibold text-foreground text-sm mb-1">❌ {e.mistake}</dt>
-                    <dd className="text-xs sm:text-sm text-muted-foreground leading-relaxed">✅ {e.fix}</dd>
+                    <dt className="font-display font-semibold text-foreground text-sm mb-1">{e.mistake}</dt>
+                    <dd className="text-xs sm:text-sm text-muted-foreground leading-relaxed"><span className="font-medium text-foreground">Fix: </span>{e.fix}</dd>
                   </div>
                 ))}
               </dl>
@@ -294,7 +297,7 @@ export default function ToolPage({ route }: { route: RouteContent }) {
 
         {route.outbound.length > 0 && (
           <section className="container max-w-3xl mx-auto px-4 py-8 border-t">
-            <h2 className="font-display text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-3">Learn more</h2>
+            <h2 className="font-display text-base font-semibold text-foreground mb-3">Learn more</h2>
             <ul className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
               {route.outbound.map((o) => (
                 <li key={o.href}>
@@ -316,7 +319,7 @@ export default function ToolPage({ route }: { route: RouteContent }) {
           <section id="summary" className="container max-w-3xl mx-auto px-4 py-10 border-t">
             <h2 className="font-display text-xl font-bold mb-3">Summary</h2>
             <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-              {highlightKeywords(route.summary, route.keywords)}
+              {route.summary}
             </p>
           </section>
         )}
