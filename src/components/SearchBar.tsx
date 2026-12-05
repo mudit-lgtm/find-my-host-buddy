@@ -23,9 +23,13 @@ interface SearchBarProps {
   buttonLabel?: string;
   autoFocus?: boolean;
   showExtras?: boolean;
+  /** Hide the "Free / No signup" line but keep the example-domain chips. */
+  showTrust?: boolean;
+  /** Alignment of the chips row under the input. */
+  align?: "center" | "start";
 }
 
-export function SearchBar({ defaultValue = "", compact = false, view, placeholder, buttonLabel = "Find Host", autoFocus = false, showExtras = true }: SearchBarProps) {
+export function SearchBar({ defaultValue = "", compact = false, view, placeholder, buttonLabel = "Find Host", autoFocus = false, showExtras = true, showTrust = true, align = "center" }: SearchBarProps) {
   const [query, setQuery] = useState(defaultValue);
   const navigate = useNavigate();
 
@@ -73,14 +77,14 @@ export function SearchBar({ defaultValue = "", compact = false, view, placeholde
       {!compact && showExtras && (
         <>
           {/* Trust signals */}
-          <div className="flex flex-wrap justify-center gap-3 sm:gap-4 mt-3 sm:mt-4 text-xs sm:text-sm text-muted-foreground">
+          {showTrust && <div className="flex flex-wrap justify-center gap-3 sm:gap-4 mt-3 sm:mt-4 text-xs sm:text-sm text-muted-foreground">
             <span>✓ 100% Free</span>
             <span>✓ No Signup</span>
             <span>✓ Instant Results</span>
-          </div>
+          </div>}
 
           {/* Quick check buttons */}
-          <div className="flex flex-wrap justify-center gap-1.5 sm:gap-2 mt-3 sm:mt-4">
+          <div className={`flex flex-wrap ${align === "start" ? "justify-start" : "justify-center"} gap-1.5 sm:gap-2 mt-3 sm:mt-4`}>
             <span className="text-xs text-muted-foreground mr-1 self-center">Try:</span>
             {quickDomains.map((domain) => (
               <button

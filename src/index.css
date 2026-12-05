@@ -172,3 +172,12 @@
 .animate-fade-in-delay-6 { animation-delay: 0.3s; }
 .animate-fade-in-delay-7 { animation-delay: 0.35s; }
 .animate-fade-in-delay-8 { animation-delay: 0.4s; }
+/* Homepage lookup trace: the steps light up in order once on load. */
+@keyframes trace-in {
+  from { opacity: 0.25; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+.trace-step { animation: trace-in 500ms ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .trace-step { animation: none; }
+}
