@@ -5,6 +5,7 @@ import { ROUTE_EXTRAS } from "./toolExtras";
 import { DEPTH_CONTENT } from "./depthContent";
 import { GUIDE_ROUTES, GUIDES_HUB_ROUTE } from "../content/guides";
 import { PROVIDER_ROUTES, HOSTS_HUB_ROUTE } from "../content/providers";
+import { TOOLS_HUB_ROUTE } from "../content/tools";
 
 
 export const BASE_URL = "https://sitehostfinder.online";
@@ -109,7 +110,7 @@ const CLOUDFLARE_DNS = { label: "Cloudflare — What is DNS?", href: "https://ww
 const CLOUDFLARE_HOST = { label: "Cloudflare — What is web hosting?", href: "https://www.cloudflare.com/learning/cdn/glossary/origin-server/", rel: "noopener noreferrer" };
 const MDN_HTTP = { label: "MDN — HTTP overview", href: "https://developer.mozilla.org/en-US/docs/Web/HTTP/Overview", rel: "noopener noreferrer" };
 const MDN_HEADERS = { label: "MDN — HTTP headers", href: "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers", rel: "noopener noreferrer" };
-const HOSTINGER = { label: "Get fast hosting from Hostinger", href: HOSTINGER_REF, rel: "nofollow sponsored noopener noreferrer" };
+const HOSTINGER = { label: "Hostinger hosting (affiliate link)", href: HOSTINGER_REF, rel: "nofollow sponsored noopener noreferrer" };
 const LETSENCRYPT = { label: "Let's Encrypt — Free SSL", href: "https://letsencrypt.org/", rel: "noopener noreferrer" };
 const SSL_LABS = { label: "SSL Labs — Server Test", href: "https://www.ssllabs.com/ssltest/", rel: "noopener noreferrer" };
 
@@ -128,9 +129,9 @@ export const HOME_ROUTE: RouteContent = {
   ],
   sections: [],
   faqs: [
-    { q: "How do I check who hosts a website?", a: "Type the domain into the checker above and press Check Host. We find the server's IP address and network owner, then match them against 500+ known hosting providers — the result appears in seconds." },
+    { q: "How do I check who hosts a website?", a: "Type the domain into the checker above and press Check Host. We find the server's IP address and the network that owns it (its ASN), then match that against known hosting providers, CDNs and website platforms. The result appears in a few seconds." },
     { q: "Can I find the host of a site behind Cloudflare?", a: "The result shows Cloudflare because its proxy answers all traffic and hides the origin server by design. The full report's mail and verification records often hint at the real hosting company." },
-    { q: "Is this website hosting checker free?", a: "Yes — completely free, with unlimited lookups and no signup or API key required." },
+    { q: "Is this website hosting checker free?", a: "Yes. It's free with no signup or API key. There's a fair-use limit of about 30 lookups a minute to keep it fast for everyone." },
     { q: "How accurate is the host lookup?", a: "Very accurate for sites not behind a CDN, since we use live resolution and IP ownership data. CDN-fronted sites report the CDN itself, because the origin is intentionally hidden." },
   ],
   related: [
@@ -1001,6 +1002,7 @@ for (const route of [HOME_ROUTE, ...TOOL_ROUTES]) {
 export const ALL_ROUTES: RouteContent[] = [
 
   HOME_ROUTE,
+  TOOLS_HUB_ROUTE,
   ...TOOL_ROUTES,
   GUIDES_HUB_ROUTE,
   ...GUIDE_ROUTES,
@@ -1010,7 +1012,7 @@ export const ALL_ROUTES: RouteContent[] = [
 ];
 
 /** Article-style routes rendered by GuidePage (guides, provider pages, hubs). */
-export const ARTICLE_ROUTES: RouteContent[] = [GUIDES_HUB_ROUTE, ...GUIDE_ROUTES, HOSTS_HUB_ROUTE, ...PROVIDER_ROUTES];
+export const ARTICLE_ROUTES: RouteContent[] = [TOOLS_HUB_ROUTE, GUIDES_HUB_ROUTE, ...GUIDE_ROUTES, HOSTS_HUB_ROUTE, ...PROVIDER_ROUTES];
 
 // ---------- TOOL PAGE CLEANUP ----------
 // Drop the generic, templated blocks (geo claims, "quick answer", "what this
@@ -1038,6 +1040,69 @@ for (const route of TOOL_ROUTES) {
   route.summary = undefined;
   const extra = [...(TOOL_GUIDES[route.path] ?? []), { label: "Hosting provider fingerprints", href: "/hosts" }];
   route.related = [...extra, ...route.related.filter((r) => !extra.some((e) => e.href === r.href) && !r.href.startsWith("/guides/"))];
+}
+
+// ---------- ACCURACY OVERRIDES ----------
+// Tool copy must describe what each tool actually does. These replace earlier
+// generated text that overclaimed (live TLS handshakes, cipher/key reporting,
+// mixed-content scanning, IPv6 detection, "unlimited" third-party lookups).
+const ACCURACY: Record<string, {
+  intro?: string;
+  takeaways?: Record<number, string>;
+  sections?: Record<string, string>;
+  faqs?: Record<string, { q?: string; a: string } | null>;
+}> = {
+  "/tools/ssl-checker": {
+    intro: "Check whether a website's HTTPS works and when its certificate expires. The SSL checker confirms a browser-trusted certificate live, then shows the issuer, validity dates, days left and covered hostnames from public Certificate Transparency logs.",
+    takeaways: {
+      0: "The SSL checker confirms HTTPS works with a browser-trusted certificate, then shows the issuer, validity dates, days to expiry and hostnames covered.",
+    },
+    sections: {
+      "How the SSL checker works": "First we request the site over HTTPS from our server. That request only succeeds if the certificate is valid, unexpired, matches the hostname and chains to a trusted root, so a pass means visitors won't see a warning. Then we read the latest certificate issued for the domain from public Certificate Transparency logs, which every trusted certificate authority must publish to, and show its issuer, dates and hostnames.",
+    },
+    faqs: {
+      "What does 'mixed content' mean and how does the SSL Checker help?": {
+        q: "Does the SSL checker detect mixed content?",
+        a: "No. Mixed content (an HTTPS page loading images or scripts over plain HTTP) is a page-level problem, not a certificate problem. Check your browser's developer console on the page: it lists every insecure resource.",
+      },
+    },
+  },
+  "/tools/reverse-ip-lookup": {
+    faqs: {
+      "Is reverse IP lookup free here?": { a: "Yes, it's free with no signup. The domain list comes from a third-party passive DNS source with a daily quota, so on very busy days the list can be temporarily unavailable; the PTR record still works." },
+      "How does shared hosting lookup work?": { a: "We resolve the domain to its IP, read the IP's PTR (reverse DNS) record live, and query a passive DNS dataset for other domains that have been seen pointing to the same address. It's a strong sample of the sites on that server, not a complete inventory." },
+    },
+  },
+  "/tools/ip-checker": {
+    takeaways: {
+      0: "See your own public IPv4 address instantly, then look up its network owner, ASN and approximate location in one click.",
+    },
+    sections: {
+      "How the IP checker works": "There are two directions to this tool. Your own address is detected by asking a public IP echo service which address your browser's request came from, which is exactly what every website you visit sees. For any other IP or domain, we look up the network that announces the address (its ASN and organisation), match it against known hosting providers, estimate its location and read its reverse DNS (PTR) record.",
+    },
+    faqs: {
+      "How does an IP host checker work?": { a: "It looks up which network announces the IP address (its ASN and organisation in the regional registries), matches that against known hosting providers, CDNs and clouds, and adds approximate location and reverse DNS." },
+    },
+  },
+};
+
+for (const route of TOOL_ROUTES) {
+  const fix = ACCURACY[route.path];
+  if (!fix) continue;
+  if (fix.intro) route.intro = fix.intro;
+  if (fix.takeaways && route.keyTakeaways) {
+    for (const [i, t] of Object.entries(fix.takeaways)) route.keyTakeaways[Number(i)] = t;
+  }
+  if (fix.sections) {
+    route.sections = route.sections.map((sec) => (fix.sections![sec.heading] ? { ...sec, body: fix.sections![sec.heading] } : sec));
+  }
+  if (fix.faqs) {
+    route.faqs = route.faqs.flatMap((f) => {
+      if (!(f.q in fix.faqs!)) return [f];
+      const r = fix.faqs![f.q];
+      return r ? [{ q: r.q ?? f.q, a: r.a }] : [];
+    });
+  }
 }
 
 // 301 redirects — old/duplicate URLs collapsed into the home host checker.

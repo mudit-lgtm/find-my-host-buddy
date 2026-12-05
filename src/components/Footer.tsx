@@ -2,6 +2,7 @@ import { Globe } from "lucide-react";
 import { TOOL_ROUTES } from "@/lib/seo/keywordMap";
 
 const toolLinks = [
+  { label: "All tools", href: "/tools" },
   { label: "Host Checker", href: "/" },
   ...TOOL_ROUTES.map((r) => ({ label: r.h1.split(" — ")[0].replace(/\(.*\)/, "").trim(), href: r.path })),
 ];

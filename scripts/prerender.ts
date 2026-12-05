@@ -35,15 +35,16 @@ function buildSchemas(route: RouteContent, url: string): string {
   const blocks: unknown[] = [];
 
   if (route.category === "home" || route.category === "tool") {
+    // WebPage, not WebApplication: Google's Software App rich result requires
+    // ratings/reviews we don't have, and would flag the markup as invalid.
     blocks.push({
       "@context": "https://schema.org",
-      "@type": "WebApplication",
+      "@type": "WebPage",
       name: route.h1,
       url,
       description: route.description,
-      applicationCategory: "UtilitiesApplication",
-      operatingSystem: "All",
-      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      inLanguage: "en",
+      isPartOf: { "@type": "WebSite", name: "Site Host Finder", url: `${BASE_URL}/` },
     });
   }
 
@@ -53,7 +54,8 @@ function buildSchemas(route: RouteContent, url: string): string {
       "@type": "BreadcrumbList",
       itemListElement: [
         { "@type": "ListItem", position: 1, name: "Home", item: `${BASE_URL}/` },
-        { "@type": "ListItem", position: 2, name: route.h1, item: url },
+        { "@type": "ListItem", position: 2, name: "Tools", item: `${BASE_URL}/tools` },
+        { "@type": "ListItem", position: 3, name: route.h1, item: url },
       ],
     });
     // FAQPage only when the same questions are visible on the page (they are:
@@ -69,6 +71,15 @@ function buildSchemas(route: RouteContent, url: string): string {
         })),
       });
     }
+  }
+
+  if (route.category === "home" && route.faqs.length) {
+    // Same questions as the visible <details> FAQ on the homepage (FAQSection).
+    blocks.push({
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: route.faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+    });
   }
 
   if (route.category === "home") {
@@ -192,7 +203,10 @@ function stripTemplateSeoTags(html: string): string {
     .replace(/<meta name="twitter:title"[^>]*>/i, "")
     .replace(/<meta name="twitter:description"[^>]*>/i, "")
     .replace(/<meta name="twitter:image"[^>]*>/i, "")
-    .replace(/<meta name="robots"[^>]*>/i, "");
+    .replace(/<meta name="robots"[^>]*>/i, "")
+    // The template's hand-written JSON-LD described the homepage only; every
+    // route now gets exactly one generated set from buildSchemas().
+    .replace(/\s*<script type="application\/ld\+json">[\s\S]*?<\/script>/gi, "");
 }
 
 function rewriteForRoute(route: RouteContent): string {
@@ -208,6 +222,24 @@ function rewriteForRoute(route: RouteContent): string {
     throw new Error(`prerender: SSR body not injected for ${route.path}`);
   }
   return html;
+}
+
+// SPA shell for client-only routes (/results/*): the original template with no
+// prerendered body, so the browser renders Results instead of hydrating the
+// homepage markup. vercel.json rewrites /results/* to /app-shell.
+writeFileSync(
+  resolve(DIST, "app-shell.html"),
+  stripTemplateSeoTags(template).replace(/<\/head>/i, `    <meta name="robots" content="noindex, follow" />\n  </head>`),
+  "utf8",
+);
+
+// Static 404 page (Vercel serves dist/404.html for unknown paths).
+{
+  const { body, head } = renderRoute("/__not-found__");
+  const html = stripTemplateSeoTags(template)
+    .replace(/<\/head>/i, `    ${head}\n    <meta name="robots" content="noindex, follow" />\n  </head>`)
+    .replace(/<div id="root"><\/div>/, `<div id="root">${body}</div>`);
+  writeFileSync(resolve(DIST, "404.html"), html, "utf8");
 }
 
 let written = 0;

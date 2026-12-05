@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import { useParams, useSearchParams, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { invokeWithRetry } from "@/lib/invokeWithRetry";
@@ -13,32 +12,24 @@ import { SecurityPerformanceSection } from "@/components/results/SecurityPerform
 import { WhoisSection } from "@/components/results/WhoisSection";
 import { DnsRecordsSection } from "@/components/results/DnsRecordsSection";
 import type { HostingResult } from "@/lib/types";
+import { CertificateSection } from "@/components/results/CertificateSection";
+import { ReverseIpSection } from "@/components/results/ReverseIpSection";
+import { Helmet } from "react-helmet-async";
 
 import { normalizeView, visibleSections, VIEW_TITLES, type ViewKind } from "@/lib/resultsView";
 
 
-/** Inject noindex meta and canonical pointing to / for /results/* pages. */
-function useNoIndex() {
-  useEffect(() => {
-    const robots = document.createElement("meta");
-    robots.name = "robots";
-    robots.content = "noindex, follow";
-    document.head.appendChild(robots);
-
-    const existingCanonical = document.querySelector('link[rel="canonical"]');
-    const prevHref = existingCanonical?.getAttribute("href") ?? null;
-    if (existingCanonical) existingCanonical.setAttribute("href", "https://sitehostfinder.online/");
-
-    return () => {
-      robots.remove();
-      if (existingCanonical && prevHref) existingCanonical.setAttribute("href", prevHref);
-    };
-  }, []);
+/** Extra (slower) data sources are only fetched for the views that show them. */
+function extrasFor(view: ViewKind): string[] {
+  if (view === "ssl") return ["ssl"];
+  if (view === "ip") return ["reverse"];
+  if (view === "all") return ["ssl"];
+  return [];
 }
 
-async function fetchHostingData(domain: string): Promise<HostingResult> {
+async function fetchHostingData(domain: string, extras: string[]): Promise<HostingResult> {
   const { data, error } = await invokeWithRetry<HostingResult>("hosting-lookup", {
-    body: { domain },
+    body: { domain, extras },
     timeoutMs: 20000,
     retries: 2,
   });
@@ -55,15 +46,14 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 }
 
 export default function Results() {
-  useNoIndex();
   const { domain } = useParams<{ domain: string }>();
   const decodedDomain = decodeURIComponent(domain || "");
   const [params] = useSearchParams();
   const view: ViewKind = normalizeView(params.get("view"));
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ["hosting", decodedDomain],
-    queryFn: () => fetchHostingData(decodedDomain),
+    queryKey: ["hosting", decodedDomain, extrasFor(view).join(",")],
+    queryFn: () => fetchHostingData(decodedDomain, extrasFor(view)),
     enabled: !!decodedDomain,
     retry: 1,
     staleTime: 5 * 60 * 1000,
@@ -83,6 +73,10 @@ export default function Results() {
 
   return (
     <div className="flex min-h-screen flex-col">
+      <Helmet>
+        <title>{`${VIEW_TITLES[view]} for ${decodedDomain} | Site Host Finder`}</title>
+        <meta name="robots" content="noindex, follow" />
+      </Helmet>
       <Header />
 
       <main className="flex-1">
@@ -145,21 +139,35 @@ export default function Results() {
                   </div>
                 )}
 
-                {showWhois && data.whois && (
+                {showWhois && data.whois && !data.isIp && (
                   <div>
                     <SectionLabel>Domain Registration (WHOIS)</SectionLabel>
                     <WhoisSection data={data} />
                   </div>
                 )}
 
-                {showSecurity && (
+                {(view === "ip" || showAll) && data.reverse && (
+                  <div>
+                    <SectionLabel>Reverse IP</SectionLabel>
+                    <ReverseIpSection data={data} />
+                  </div>
+                )}
+
+                {(view === "ssl" || showAll) && !data.isIp && (
+                  <div>
+                    <SectionLabel>Certificate</SectionLabel>
+                    <CertificateSection data={data} />
+                  </div>
+                )}
+
+                {showSecurity && !data.isIp && (
                   <div>
                     <SectionLabel>Security & Performance</SectionLabel>
                     <SecurityPerformanceSection data={data} />
                   </div>
                 )}
 
-                {showDns && (
+                {showDns && !data.isIp && (
                   <div>
                     <SectionLabel>Technical Details</SectionLabel>
                     <DnsRecordsSection data={data} />

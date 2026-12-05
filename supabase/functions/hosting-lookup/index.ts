@@ -45,14 +45,29 @@ const HOSTING_PROVIDERS: Record<string, string[]> = {
   "Scala Hosting": ["scalahosting"],
 };
 
-function identifyProvider(nsRecords: string[], org: string, isp: string): string {
-  const text = [...nsRecords, org, isp].join(" ").toLowerCase();
+function matchProvider(text: string): string | null {
+  const t = text.toLowerCase();
+  if (!t.trim()) return null;
   for (const [provider, ids] of Object.entries(HOSTING_PROVIDERS)) {
     for (const id of ids) {
-      if (text.includes(id.toLowerCase())) return provider;
+      if (t.includes(id.toLowerCase())) return provider;
     }
   }
-  return org || isp || "Unknown Provider";
+  return null;
+}
+
+/**
+ * The IP owner is the strongest signal; nameservers often just name the DNS
+ * provider or registrar (e.g. github.com uses Route 53 DNS but is served from
+ * Azure). So: org -> ISP -> nameservers -> raw org/ISP name.
+ */
+function identifyProvider(nsRecords: string[], org: string, isp: string): string {
+  return (
+    matchProvider(org) ||
+    matchProvider(isp) ||
+    matchProvider(nsRecords.join(" ")) ||
+    org || isp || "Unknown Provider"
+  );
 }
 
 async function resolveDNS(domain: string, type: string): Promise<string[]> {
@@ -278,7 +293,7 @@ async function fetchSiteData(domain: string): Promise<{
   headers: Record<string, string>;
   body: string;
   contentLength: number;
-  ssl: { issuer: string; protocol: string; validFrom: string; validTo: string };
+  ssl: SslInfo;
 }> {
   const start = Date.now();
   const defaultResult = {
@@ -302,11 +317,14 @@ async function fetchSiteData(domain: string): Promise<{
 
       const contentLength = parseInt(headerObj["content-length"] || "0") || body.length;
 
+      // fetch() validates the certificate chain, so an https success means a
+      // browser-trusted certificate. Issuer and dates come from CT logs.
       const ssl = {
-        issuer: protocol === "https" ? "Valid SSL" : "No SSL",
-        protocol: protocol === "https" ? "TLS" : "None",
+        issuer: protocol === "https" ? "Trusted certificate" : "No HTTPS",
+        protocol: protocol === "https" ? "HTTPS" : "None",
         validFrom: "",
         validTo: "",
+        https: protocol === "https",
       };
 
       return {
@@ -376,6 +394,137 @@ function isPrivateOrLocal(host: string): boolean {
   );
 }
 
+
+const IPV4_RE = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
+const isIPv4 = (s: string) => IPV4_RE.test(s) && s.split(".").every((n) => Number(n) <= 255);
+
+type SslInfo = {
+  issuer: string; protocol: string; validFrom: string; validTo: string;
+  daysLeft?: number; names?: string[]; source?: string; https?: boolean;
+};
+
+/** Latest certificate for the domain from public Certificate Transparency logs. */
+async function fetchCertificate(domain: string): Promise<Partial<SslInfo> | null> {
+  const now = Date.now();
+  const covers = (names: string[]) =>
+    names.some((n) => n === domain || n === `*.${domain.split(".").slice(1).join(".")}` || n === `www.${domain}`);
+  try {
+    const r = await fetch(`https://crt.sh/?q=${encodeURIComponent(domain)}&output=json&exclude=expired&deduplicate=Y`, {
+      signal: AbortSignal.timeout(7000),
+    });
+    if (r.ok) {
+      const rows = (await r.json()) as { issuer_name: string; not_before: string; not_after: string; name_value: string }[];
+      const valid = rows
+        .map((x) => ({ ...x, names: x.name_value.split("\n").map((n) => n.trim().toLowerCase()) }))
+        .filter((x) => covers(x.names) && Date.parse(x.not_after + "Z") > now && Date.parse(x.not_before + "Z") <= now)
+        .sort((a, b) => Date.parse(b.not_before) - Date.parse(a.not_before));
+      const c = valid[0];
+      if (c) {
+        const o = c.issuer_name.match(/O=("?)([^,"]+)\1/);
+        const cn = c.issuer_name.match(/CN=([^,]+)/);
+        const validTo = new Date(c.not_after + "Z").toISOString();
+        return {
+          issuer: [o?.[2], cn?.[1]].filter(Boolean).join(" — ") || c.issuer_name,
+          validFrom: new Date(c.not_before + "Z").toISOString(),
+          validTo,
+          daysLeft: Math.floor((Date.parse(validTo) - now) / 86_400_000),
+          names: c.names.slice(0, 20),
+          source: "Certificate Transparency logs (crt.sh)",
+        };
+      }
+    }
+  } catch { /* fall through */ }
+  try {
+    const r = await fetch(
+      `https://api.certspotter.com/v1/issuances?domain=${encodeURIComponent(domain)}&expand=dns_names&expand=issuer`,
+      { signal: AbortSignal.timeout(6000) },
+    );
+    if (r.ok) {
+      const rows = (await r.json()) as { not_before: string; not_after: string; dns_names: string[]; issuer?: { friendly_name?: string; name?: string } }[];
+      const c = rows
+        .filter((x) => covers(x.dns_names.map((n) => n.toLowerCase())) && Date.parse(x.not_after) > now)
+        .sort((a, b) => Date.parse(b.not_before) - Date.parse(a.not_before))[0];
+      if (c) {
+        return {
+          issuer: c.issuer?.friendly_name || c.issuer?.name || "Unknown",
+          validFrom: c.not_before,
+          validTo: c.not_after,
+          daysLeft: Math.floor((Date.parse(c.not_after) - now) / 86_400_000),
+          names: c.dns_names.slice(0, 20),
+          source: "Certificate Transparency logs (Cert Spotter)",
+        };
+      }
+    }
+  } catch { /* ignore */ }
+  return null;
+}
+
+/** PTR record plus other domains seen on the same IP. */
+async function reverseLookup(ip: string): Promise<{ ptr: string[]; domains: string[]; source: string; note?: string }> {
+  const rev = ip.split(".").reverse().join(".") + ".in-addr.arpa";
+  const ptr = await resolveDNS(rev, "PTR");
+  let domains: string[] = [];
+  let note: string | undefined;
+  try {
+    const r = await fetch(`https://api.hackertarget.com/reverseiplookup/?q=${ip}`, { signal: AbortSignal.timeout(8000) });
+    const text = (await r.text()).trim();
+    if (!r.ok || /error|api count|no dns a records/i.test(text)) {
+      note = /api count/i.test(text) ? "Daily reverse-IP quota reached — try again tomorrow." : "No other domains found for this IP.";
+    } else {
+      domains = text.split("\n").map((d) => d.trim()).filter(Boolean).slice(0, 100);
+    }
+  } catch {
+    note = "Reverse-IP data source did not respond.";
+  }
+  return { ptr: ptr.map((p) => p.replace(/\.$/, "")), domains, source: "HackerTarget passive DNS + live PTR lookup", note };
+}
+
+/** Real TCP connect test. Ports 25/465/587 are blocked for outbound use on our host. */
+async function checkPort(ip: string, port: number): Promise<{ status: "open" | "closed" | "filtered" | "untestable"; ms: number; detail: string }> {
+  if ([25, 465, 587].includes(port)) {
+    return { status: "untestable", ms: 0, detail: "Outbound mail ports can't be tested from our servers." };
+  }
+  const start = Date.now();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const conn = await Promise.race([
+      Deno.connect({ hostname: ip, port, transport: "tcp" }),
+      new Promise<never>((_, rej) => { timer = setTimeout(() => rej(new Error("timeout")), 5000); }),
+    ]);
+    clearTimeout(timer);
+    const ms = Date.now() - start;
+    try { conn.close(); } catch { /* ignore */ }
+    return { status: "open", ms, detail: "A service accepted the TCP connection." };
+  } catch (e) {
+    clearTimeout(timer);
+    const ms = Date.now() - start;
+    const msg = e instanceof Error ? e.message : String(e);
+    if (/refused/i.test(msg)) return { status: "closed", ms, detail: "The host answered but nothing is listening on this port." };
+    return { status: "filtered", ms, detail: "No answer within 5 seconds: a firewall is likely dropping the connection." };
+  }
+}
+
+async function geoLookup(ip: string) {
+  try {
+    const geoResp = await fetch(`http://ip-api.com/json/${ip}?fields=country,city,lat,lon,isp,org,as`);
+    const geo = await geoResp.json();
+    return {
+      country: geo.country || "Unknown",
+      city: geo.city || "Unknown",
+      lat: geo.lat || 0,
+      lon: geo.lon || 0,
+      isp: geo.isp || "",
+      org: geo.org || "",
+      asn: geo.as || "",
+    };
+  } catch {
+    return { country: "Unknown", city: "Unknown", lat: 0, lon: 0, isp: "", org: "", asn: "" };
+  }
+}
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+
 const DOMAIN_RE = /^(?!-)[a-z0-9-]{1,63}(?<!-)(\.(?!-)[a-z0-9-]{1,63}(?<!-))+$/i;
 
 serve(async (req) => {
@@ -392,25 +541,58 @@ serve(async (req) => {
   }
 
   try {
-    const { domain } = await req.json();
+    const body = await req.json();
+    const { domain, action, port, extras } = body as { domain?: string; action?: string; port?: number; extras?: string[] };
     if (!domain || typeof domain !== "string" || domain.length > 253) {
-      return new Response(JSON.stringify({ error: "Invalid domain" }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      return json({ error: "Invalid domain" }, 400);
+    }
+
+    const cleanDomain = domain.trim().toLowerCase().replace(/^(https?:\/\/)?(www\.)?/, "").split("/")[0].split("?")[0].split(":")[0];
+
+    if ((!DOMAIN_RE.test(cleanDomain) && !isIPv4(cleanDomain)) || isPrivateOrLocal(cleanDomain)) {
+      return json({ error: "Invalid or disallowed domain." }, 400);
+    }
+
+    // ---- Port check: real TCP connect to the host's public IP ----
+    if (action === "port") {
+      const p = Number(port);
+      if (!Number.isInteger(p) || p < 1 || p > 65535) return json({ error: "Port must be between 1 and 65535." }, 400);
+      const ip = isIPv4(cleanDomain) ? cleanDomain : (await resolveDNS(cleanDomain, "A")).find(isIPv4) || "";
+      if (!ip) return json({ error: "Could not resolve that host to an IPv4 address." }, 400);
+      if (isPrivateOrLocal(ip)) return json({ error: "Invalid or disallowed host." }, 400);
+      const r = await checkPort(ip, p);
+      return json({ host: cleanDomain, ip, port: p, ...r });
+    }
+
+    // ---- IP address input: network owner, location, PTR and co-hosted domains ----
+    if (isIPv4(cleanDomain)) {
+      const [serverLocation, reverse] = await Promise.all([geoLookup(cleanDomain), reverseLookup(cleanDomain)]);
+      return json({
+        domain: cleanDomain,
+        ipAddress: cleanDomain,
+        isIp: true,
+        hostingProvider: identifyProvider([], serverLocation.org, serverLocation.isp),
+        serverLocation,
+        reverse,
+        dns: { a: [cleanDomain], aaaa: [], ns: [], mx: [], txt: [], cname: [] },
+        siteStatus: { isUp: false, statusCode: 0, responseTime: 0 },
+        ssl: { issuer: "", protocol: "", validFrom: "", validTo: "" },
+        securityHeaders: { hsts: false, xFrameOptions: false, csp: false, xContentType: false, referrerPolicy: false, permissionsPolicy: false },
+        securityGrade: "",
+        technologies: { cms: [], frameworks: [], cdn: [], analytics: [], server: [], javascript: [] },
+        performance: { ttfb: 0, contentLength: 0, grade: "" },
+        favicon: "",
+        emailProvider: "",
+        whois: null,
+        screenshot: "",
       });
     }
 
-    const cleanDomain = domain.replace(/^(https?:\/\/)?(www\.)?/, "").split("/")[0].split("?")[0];
-
-    if (!DOMAIN_RE.test(cleanDomain) || isPrivateOrLocal(cleanDomain)) {
-      return new Response(JSON.stringify({ error: "Invalid or disallowed domain." }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
+    const wantSsl = Array.isArray(extras) && extras.includes("ssl");
+    const wantReverse = Array.isArray(extras) && extras.includes("reverse");
 
     // Run all lookups in parallel — now includes TXT, AAAA, CNAME and WHOIS
-    const [aRecords, aaaaRecords, nsRecords, mxRecords, txtRecords, cnameRecords, siteData, whois] = await Promise.all([
+    const [aRecords, aaaaRecords, nsRecords, mxRecords, txtRecords, cnameRecords, siteData, whois, cert] = await Promise.all([
       resolveDNS(cleanDomain, "A"),
       resolveDNS(cleanDomain, "AAAA"),
       resolveDNS(cleanDomain, "NS"),
@@ -419,25 +601,14 @@ serve(async (req) => {
       resolveDNS(cleanDomain, "CNAME"),
       fetchSiteData(cleanDomain),
       fetchWhois(cleanDomain),
+      wantSsl ? fetchCertificate(cleanDomain) : Promise.resolve(null),
     ]);
 
-    const ipAddress = aRecords[0] || "";
-    let serverLocation = { country: "Unknown", city: "Unknown", lat: 0, lon: 0, isp: "", org: "" };
-
-    if (ipAddress) {
-      try {
-        const geoResp = await fetch(`http://ip-api.com/json/${ipAddress}?fields=country,city,lat,lon,isp,org`);
-        const geo = await geoResp.json();
-        serverLocation = {
-          country: geo.country || "Unknown",
-          city: geo.city || "Unknown",
-          lat: geo.lat || 0,
-          lon: geo.lon || 0,
-          isp: geo.isp || "",
-          org: geo.org || "",
-        };
-      } catch { /* keep defaults */ }
-    }
+    const ipAddress = aRecords.find(isIPv4) || "";
+    const serverLocation = ipAddress
+      ? await geoLookup(ipAddress)
+      : { country: "Unknown", city: "Unknown", lat: 0, lon: 0, isp: "", org: "", asn: "" };
+    const reverse = wantReverse && ipAddress && !isPrivateOrLocal(ipAddress) ? await reverseLookup(ipAddress) : undefined;
 
     const hostingProvider = identifyProvider(nsRecords, serverLocation.org, serverLocation.isp);
     const technologies = detectTechnologies(siteData.headers, siteData.body);
@@ -464,7 +635,8 @@ serve(async (req) => {
         statusCode: siteData.statusCode,
         responseTime: siteData.responseTime,
       },
-      ssl: siteData.ssl,
+      ssl: { ...siteData.ssl, ...(cert || {}) },
+      reverse,
       securityHeaders: security.headers,
       securityGrade: security.grade,
       technologies,

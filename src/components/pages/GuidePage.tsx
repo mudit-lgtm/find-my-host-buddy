@@ -13,7 +13,7 @@ const SECTION_LABEL = {
 
 export default function GuidePage({ route }: { route: RouteContent }) {
   const section = SECTION_LABEL[route.section ?? "guides"];
-  const isHub = route.path === "/guides" || route.path === "/hosts";
+  const isHub = route.path === "/guides" || route.path === "/hosts" || route.path === "/tools";
   const headings = route.body && !isHub ? extractHeadings(route.body) : [];
 
   return (

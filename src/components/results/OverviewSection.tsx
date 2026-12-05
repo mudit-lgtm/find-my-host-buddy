@@ -33,9 +33,15 @@ export function OverviewSection({ data }: { data: HostingResult }) {
             <CopyButton text={data.serverLocation.isp} />
           </div>
           <p className="text-xs sm:text-sm text-muted-foreground">Org: {data.serverLocation.org}</p>
+          {data.serverLocation.asn && (
+            <p className="text-xs sm:text-sm text-muted-foreground">
+              Network: <span className="font-mono">{data.serverLocation.asn}</span>{" "}
+              <a href="/guides/what-is-an-asn-and-ip-owner" className="text-primary hover:underline">(what's an ASN?)</a>
+            </p>
+          )}
         </ResultCard>
       </div>
-      <div className="animate-fade-in animate-fade-in-delay-3">
+      {!data.isIp && <div className="animate-fade-in animate-fade-in-delay-3">
         <ResultCard title="Site Status" icon={Activity}>
           <div className="flex items-center gap-2">
             <Badge variant={data.siteStatus.isUp ? "default" : "destructive"} className="text-xs sm:text-sm">
@@ -51,7 +57,7 @@ export function OverviewSection({ data }: { data: HostingResult }) {
             </p>
           )}
         </ResultCard>
-      </div>
+      </div>}
     </div>
   );
 }

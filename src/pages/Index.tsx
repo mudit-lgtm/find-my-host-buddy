@@ -2,6 +2,7 @@ import { SearchBar } from "@/components/SearchBar";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { FAQSection } from "@/components/FAQSection";
+import { SeoHead } from "@/components/SeoHead";
 import { TOOL_ROUTES, HOME_ROUTE } from "@/lib/seo/keywordMap";
 import {
   Server, Globe, Activity, Wifi, Shield, ArrowRightLeft,
@@ -25,6 +26,7 @@ const TOOL_META: Record<string, { icon: typeof Server; gradient: string; blurb: 
 const Index = () => {
   return (
     <div className="flex min-h-screen flex-col">
+      <SeoHead route={HOME_ROUTE} />
       <Header />
 
       <main className="flex-1">
@@ -64,7 +66,9 @@ const Index = () => {
             <h2 className="font-display text-2xl md:text-3xl font-bold mb-2">
               <span className="text-gradient">More Free Website Tools</span>
             </h2>
-            <p className="text-muted-foreground">Choose a focused checker for more website details.</p>
+            <p className="text-muted-foreground">
+              Choose a focused checker for more website details, or <a href="/tools" className="text-primary hover:underline">see all tools</a>.
+            </p>
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {TOOL_ROUTES.map((r) => {
