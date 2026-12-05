@@ -27,6 +27,9 @@ export function Header() {
               Tools <ChevronDown className="h-3 w-3" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-64 max-h-[70vh] overflow-y-auto">
+              <DropdownMenuItem asChild>
+                <a href="/tools" className="font-semibold">All tools</a>
+              </DropdownMenuItem>
               {toolLinks.map((link) => (
                 <DropdownMenuItem key={link.href} asChild>
                   <a href={link.href}>{link.label}</a>
@@ -53,6 +56,7 @@ export function Header() {
               <div>
                 <p className="px-3 text-xs font-display font-semibold uppercase tracking-wider text-muted-foreground mb-2">Tools</p>
                 <nav className="flex flex-col gap-1">
+                  <a href="/tools" onClick={() => setOpen(false)} className="px-3 py-2 rounded-lg text-sm font-semibold text-foreground hover:bg-muted">All tools</a>
                   {toolLinks.map((link) => (
                     <a key={link.href} href={link.href} onClick={() => setOpen(false)} className="px-3 py-2 rounded-lg text-sm font-medium text-foreground hover:bg-muted">{link.label}</a>
                   ))}

@@ -90,7 +90,7 @@ export default function ToolPage({ route }: { route: RouteContent }) {
           <ol className="flex items-center gap-1 flex-wrap">
             <li><a href="/" className="hover:text-foreground">Home</a></li>
             <li><ChevronRight className="h-3 w-3 inline" /></li>
-            <li><a href="/" className="hover:text-foreground">Tools</a></li>
+            <li><a href="/tools" className="hover:text-foreground">Tools</a></li>
             <li><ChevronRight className="h-3 w-3 inline" /></li>
             <li className="text-foreground" aria-current="page">{route.h1}</li>
           </ol>

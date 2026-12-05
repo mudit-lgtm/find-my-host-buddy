@@ -9,6 +9,17 @@ export interface HostingResult {
     lon: number;
     isp: string;
     org: string;
+    /** e.g. "AS13335 Cloudflare, Inc." */
+    asn?: string;
+  };
+  /** True when the lookup was for an IP address rather than a domain. */
+  isIp?: boolean;
+  /** Reverse IP data (PTR + other domains on the IP), returned when requested. */
+  reverse?: {
+    ptr: string[];
+    domains: string[];
+    source: string;
+    note?: string;
   };
   dns: {
     a: string[];
@@ -28,6 +39,11 @@ export interface HostingResult {
     protocol: string;
     validFrom: string;
     validTo: string;
+    /** Present when certificate details were fetched from CT logs. */
+    daysLeft?: number;
+    names?: string[];
+    source?: string;
+    https?: boolean;
   };
   securityHeaders: {
     hsts: boolean;
@@ -54,7 +70,7 @@ export interface HostingResult {
   favicon: string;
   emailProvider: string;
   screenshot: string;
-  whois: {
+  whois: null | {
     registrar: string;
     createdDate: string;
     expiryDate: string;
