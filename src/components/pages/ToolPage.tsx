@@ -73,9 +73,8 @@ function RouteTable({ table }: { table: NonNullable<RouteContent["tables"]>[numb
 }
 
 export default function ToolPage({ route }: { route: RouteContent }) {
-  const keyPoints = route.keyPoints && route.keyPoints.length > 0
-    ? route.keyPoints
-    : route.faqs.slice(0, 4).map((f) => f.q);
+  // "What this page covers" list removed: it repeated the FAQ questions.
+  const keyPoints: string[] = [];
 
   // Short 1-line description for the hero (first sentence of intro).
   const heroDescription = route.intro.match(/^[^.!?]+[.!?]/)?.[0] || route.intro;
@@ -256,7 +255,7 @@ export default function ToolPage({ route }: { route: RouteContent }) {
           )}
 
           <p className="text-sm text-muted-foreground border-l-2 border-primary/40 pl-3 italic">
-            Need faster, more affordable hosting? <a href="/go/hostinger" rel="nofollow sponsored noopener noreferrer" className="text-primary font-semibold hover:underline">Try Hostinger from $2.99/month →</a>
+            <span className="not-italic font-semibold">Sponsored:</span> looking for hosting? <a href="/go/hostinger" rel="nofollow sponsored noopener noreferrer" className="text-primary font-semibold hover:underline">Hostinger</a> (affiliate link; we may earn a commission).
           </p>
         </section>
 

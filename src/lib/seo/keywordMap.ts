@@ -3,6 +3,8 @@
 
 import { ROUTE_EXTRAS } from "./toolExtras";
 import { DEPTH_CONTENT } from "./depthContent";
+import { GUIDE_ROUTES, GUIDES_HUB_ROUTE } from "../content/guides";
+import { PROVIDER_ROUTES, HOSTS_HUB_ROUTE } from "../content/providers";
 
 
 export const BASE_URL = "https://sitehostfinder.online";
@@ -75,6 +77,15 @@ export interface RouteContent {
   changefreq: "weekly" | "monthly" | "yearly";
   priority: string;
   schemaType?: "WebApplication" | "Article" | "HowTo" | "WebPage";
+  /** Long-form Markdown body (guides, provider pages). Rendered by GuidePage. */
+  body?: string;
+  /** ISO dates for Article schema and the visible byline. */
+  datePublished?: string;
+  dateModified?: string;
+  /** Breadcrumb section for article-style pages. */
+  section?: "guides" | "hosts";
+  /** Show the (disclosed) affiliate box on this article. */
+  affiliate?: boolean;
   /** When true: emit noindex,follow and exclude from sitemap and navigation. Page stays accessible. */
   noindex?: boolean;
   toolComponent?:
@@ -701,182 +712,9 @@ for (const route of TOOL_ROUTES) {
 
 
 
-// ---------- GUIDES ----------
-
-export const GUIDE_ROUTES: RouteContent[] = [
-  {
-    path: "/guides/what-is-web-hosting",
-    title: "What Is Web Hosting? A Beginner's Guide (2026)",
-    description: "Web hosting explained simply. Learn what hosting is, how it works, the main types, and how to pick the right provider in 2026.",
-    h1: "What Is Web Hosting? A Beginner's Guide",
-    intro: "Web hosting is the service of renting space on a server connected to the internet so your website's files can be reached by anyone with the URL. Without hosting, a website exists only on your laptop. This guide explains how hosting works, the main types, what to look for, and how much it costs in 2026.",
-    keywords: ["what is web hosting", "web hosting explained", "hosting for beginners", "types of web hosting"],
-    sections: [
-      { heading: "How web hosting works", body: "When a visitor types your domain, their browser asks DNS for the IP address. DNS returns the IP of your hosting server. The browser then sends an HTTP request to that server, which responds with your site's HTML, CSS, images, and JavaScript." },
-      { heading: "Types of web hosting", body: "Shared hosting (cheapest, slowest, many sites per server), VPS (a dedicated slice of a server, faster and more flexible), Cloud hosting (scales automatically across many servers), Dedicated (a whole physical machine, expensive). Most new sites start on shared or cloud." },
-      { heading: "What to look for in a host", body: "Uptime guarantee (99.9%+), fast SSD/NVMe storage, free SSL, daily backups, good support, modern PHP/Node runtimes, and a transparent renewal price. Run our host checker on a competitor to see what stack works for your traffic." },
-      { heading: "How much hosting costs in 2026", body: "Shared hosting starts at $2–5/month. VPS runs $5–30/month. Cloud bills by usage. Dedicated servers start at $80+/month. Sites under 10k monthly visitors are usually fine on shared or basic cloud." },
-    ],
-    tables: [
-      {
-        caption: "Hosting types compared",
-        headers: ["Type", "Price (USD/mo)", "Best for", "Trade-off"],
-        rows: [
-          ["Shared", "$2–5", "Blogs, portfolios, SMB", "Noisy-neighbour risk"],
-          ["VPS", "$5–30", "Developers, custom apps", "Need basic Linux skills"],
-          ["Cloud", "Pay-as-you-go", "Variable traffic, SaaS", "Bill can spike"],
-          ["Dedicated", "$80+", "High traffic, compliance", "Expensive & rigid"],
-          ["Managed WordPress", "$10–35", "WordPress sites at scale", "Locked to WP"],
-        ],
-      },
-    ],
-    faqs: [
-      { q: "Do I need web hosting if I have a domain?", a: "Yes. A domain is just an address. Hosting is the actual space where your website lives. You need both." },
-      { q: "Can I host a website for free?", a: "Yes but with severe limits — ads, branded subdomains, no email. For serious projects, paid hosting from a few dollars a month is worth it." },
-      { q: "What is the best web hosting for beginners?", a: "Hostinger is the most popular budget option — affordable, fast, includes a free domain. See our best-hosting-for-beginners guide." },
-    ],
-    related: [
-      { label: "Best Web Hosting for Beginners", href: "/guides/best-web-hosting-for-beginners" },
-      { label: "Shared vs VPS vs Cloud Hosting", href: "/guides/shared-vs-vps-vs-cloud-hosting" },
-      { label: "How to Find Where a Website Is Hosted", href: "/guides/how-to-find-where-a-website-is-hosted" },
-      { label: "Host Checker Tool", href: "/" },
-    ],
-    outbound: [CLOUDFLARE_HOST, HOSTINGER, LETSENCRYPT],
-    category: "guide",
-    changefreq: "monthly",
-    priority: "0.7",
-    schemaType: "Article",
-  },
-  {
-    path: "/guides/shared-vs-vps-vs-cloud-hosting",
-    title: "Shared vs VPS vs Cloud Hosting — Which Is Best?",
-    description: "Compare shared, VPS, and cloud hosting on price, performance, and scalability. Find the right hosting type for your site in 2026.",
-    h1: "Shared vs VPS vs Cloud Hosting — Complete Comparison",
-    intro: "Shared hosting puts many sites on one server (cheap, slow). VPS gives you a dedicated slice with root access (faster, more flexible). Cloud hosting scales across many servers (most resilient, pay-as-you-go). The right pick depends on traffic, budget, and technical comfort.",
-    keywords: ["shared vs vps hosting", "cloud hosting vs vps", "types of hosting compared", "best hosting type"],
-    sections: [
-      { heading: "Shared hosting — best for starters", body: "Sub-$5/month. Resources pooled across hundreds of sites. Fine for blogs, portfolios, small business sites under 10k monthly visits. Slow at scale because noisy neighbours can hog CPU." },
-      { heading: "VPS hosting — best for control", body: "$5–30/month. Virtualised server slice with guaranteed CPU, RAM, and disk. Root access lets you install anything. Best for developers, custom apps, or sites outgrowing shared." },
-      { heading: "Cloud hosting — best for scale", body: "Pay-per-use. Auto-scales during traffic spikes, distributes across regions. AWS, Google Cloud, DigitalOcean lead. Better uptime than single-server alternatives because hardware failure is invisible." },
-      { heading: "How to choose", body: "<10k visits/month and no special needs → shared. Custom apps or technical control → VPS. Variable traffic, must-not-go-down requirements → cloud. Run our host checker on competitors to see what stack works for similar traffic." },
-    ],
-    tables: [
-      {
-        caption: "Shared vs VPS vs Cloud at a glance",
-        headers: ["Criterion", "Shared", "VPS", "Cloud"],
-        rows: [
-          ["Price (USD/mo)", "$2–5", "$5–30", "Pay-as-you-go"],
-          ["Performance", "Variable", "Consistent", "Auto-scaled"],
-          ["Setup difficulty", "Easy", "Moderate", "Moderate"],
-          ["Root access", "No", "Yes", "Yes"],
-          ["Scales with traffic", "Limited", "Manual", "Automatic"],
-          ["Best for", "Blogs, SMB", "Devs, custom apps", "SaaS, spiky sites"],
-        ],
-      },
-    ],
-    faqs: [
-      { q: "Is VPS faster than shared hosting?", a: "Usually yes — guaranteed resources mean predictable performance vs shared's variable speed." },
-      { q: "Is cloud hosting always better than VPS?", a: "Not always. Cloud is better for variable traffic. A consistent workload can be cheaper on a fixed-price VPS." },
-      { q: "Can I upgrade from shared to VPS later?", a: "Yes — most providers offer easy upgrade paths, often with free migration assistance." },
-    ],
-    related: [
-      { label: "What Is Web Hosting?", href: "/guides/what-is-web-hosting" },
-      { label: "Best Hosting for Beginners", href: "/guides/best-web-hosting-for-beginners" },
-      { label: "Host Checker", href: "/" },
-      { label: "Domain Compare", href: "/tools/domain-compare" },
-    ],
-    outbound: [CLOUDFLARE_HOST, HOSTINGER],
-    category: "guide",
-    changefreq: "monthly",
-    priority: "0.7",
-    schemaType: "Article",
-  },
-  {
-    path: "/guides/how-to-find-where-a-website-is-hosted",
-    title: "How to Find Where a Website Is Hosted (4 Easy Ways)",
-    description: "Step-by-step guide to find where any website is hosted using a host checker, DNS lookup, IP geolocation, WHOIS, or SSL inspection.",
-    h1: "How to Find Where a Website Is Hosted",
-    intro: "There are four reliable ways to find where a website is hosted: use a host checker tool, do a DNS lookup to get the IP and trace ownership, run a WHOIS lookup for registrar context, or inspect the SSL certificate. The fastest is method one — our free host checker on the home page.",
-    keywords: ["how to find where a website is hosted", "how to find out who is hosting a website", "find host of website tutorial"],
-    sections: [
-      { heading: "Method 1 — use our host checker", body: "Open our host checker on the home page, paste the domain, click Find Host. The tool resolves DNS, geolocates the IP, and matches it against 500+ providers. Takes 3 seconds. Most accurate for non-CDN sites." },
-      { heading: "Method 2 — DNS lookup + IP geolocation", body: "Run dig or nslookup on the domain to get the A record (IPv4). Then look up that IP in an ASN database to find the owning organisation. Our DNS lookup tool combines both steps." },
-      { heading: "Method 3 — WHOIS lookup", body: "WHOIS shows who registered the domain but rarely reveals hosting directly. It is useful supplementary data — registrar and contact info often hint at the host." },
-      { heading: "Method 4 — SSL certificate inspection", body: "Click the padlock in your browser, view the certificate. The issuer (Let's Encrypt, Sectigo) and Subject Alternative Names can reveal infrastructure clues, especially for shared platforms. Our SSL checker shows all of this." },
-    ],
-    tables: [
-      {
-        caption: "Methods to find a website's host compared",
-        headers: ["Method", "Speed", "Accuracy", "Tool"],
-        rows: [
-          ["Host checker", "3 seconds", "Very high (non-CDN)", "Home page"],
-          ["DNS lookup + ASN", "10 seconds", "High", "/tools/dns-lookup"],
-          ["WHOIS lookup", "5 seconds", "Indirect", "/tools/whois-lookup"],
-          ["SSL certificate", "5 seconds", "Hints only", "/tools/ssl-checker"],
-        ],
-      },
-    ],
-    faqs: [
-      { q: "What is the fastest way to find a website's host?", a: "Use our free host checker on the home page — paste the domain, answer in 3 seconds." },
-      { q: "Can I find the host of a Cloudflare-protected site?", a: "Not directly. Cloudflare hides the origin. MX records and TXT records sometimes leak the true backend." },
-      { q: "Is finding a website's host legal?", a: "Yes. DNS and WHOIS data are public records by design." },
-    ],
-    related: [
-      { label: "Host Checker (home)", href: "/" },
-      { label: "DNS Lookup", href: "/tools/dns-lookup" },
-      { label: "IP Checker", href: "/tools/ip-checker" },
-      { label: "WHOIS Lookup", href: "/tools/whois-lookup" },
-    ],
-    outbound: [ICANN, CLOUDFLARE_DNS, HOSTINGER],
-    category: "guide",
-    changefreq: "monthly",
-    priority: "0.8",
-    schemaType: "HowTo",
-  },
-  {
-    path: "/guides/best-web-hosting-for-beginners",
-    title: "Best Web Hosting for Beginners in 2026",
-    description: "Top web hosting picks for beginners. Compare features, pricing, and ease of use. Hostinger leads on value, speed, and simplicity.",
-    h1: "Best Web Hosting for Beginners in 2026",
-    intro: "For most beginners, Hostinger offers the best combination of price (from $2.99/month), speed (LiteSpeed servers + NVMe SSD), free domain for the first year, and a beginner-friendly control panel. It's our top recommendation for first-time site owners in 2026.",
-    keywords: ["best web hosting beginners", "hostinger review", "cheap web hosting", "easiest hosting for beginners"],
-    sections: [
-      { heading: "Why Hostinger wins for beginners", body: "Pricing from $2.99/month, includes a free domain, free SSL, free email, daily backups, and a custom hPanel that's simpler than cPanel. LiteSpeed + NVMe SSD gives speeds rivalling much pricier hosts. Try Hostinger →" },
-      { heading: "What to look for as a beginner", body: "One-click WordPress install, free SSL, included email, daily backups, 24/7 chat support, transparent renewal pricing, and a 30-day money-back guarantee. Hostinger checks all of these." },
-      { heading: "Common beginner mistakes to avoid", body: "Don't pay yearly upfront without testing first. Skip 'unlimited' marketing claims (always rate-limited). Avoid hosts without free SSL — paying for SSL in 2026 is a red flag. Always check renewal prices, not just intro prices." },
-      { heading: "Quick comparison vs competitors", body: "Bluehost is similar price but slower in benchmarks. SiteGround is faster but 3–4x the price. DreamHost is reliable but pricier than Hostinger. For raw value, Hostinger wins. Verify with our host checker on similar sites." },
-    ],
-    tables: [
-      {
-        caption: "Top beginner hosts compared (2026)",
-        headers: ["Host", "Starting price", "Free SSL", "Free domain", "Speed score"],
-        rows: [
-          ["Hostinger", "$2.99/mo", "Yes", "Yes (year 1)", "A"],
-          ["Bluehost", "$2.95/mo", "Yes", "Yes (year 1)", "B"],
-          ["SiteGround", "$3.99/mo", "Yes", "No", "A"],
-          ["DreamHost", "$2.95/mo", "Yes", "Yes", "B+"],
-          ["GoDaddy", "$5.99/mo", "Yes", "No", "B-"],
-        ],
-      },
-    ],
-    faqs: [
-      { q: "Is Hostinger good for beginners?", a: "Yes — it's the most beginner-friendly mainstream host. Simple control panel, generous starter plan, included domain and SSL. Try Hostinger →" },
-      { q: "How much should a beginner pay for hosting?", a: "$3–5/month is enough for any beginner site. Don't pay more until traffic justifies upgrading." },
-      { q: "Can I switch hosts later?", a: "Yes — easily. Most quality hosts (including Hostinger) offer free migration if you outgrow your current setup." },
-    ],
-    related: [
-      { label: "What Is Web Hosting?", href: "/guides/what-is-web-hosting" },
-      { label: "Shared vs VPS vs Cloud", href: "/guides/shared-vs-vps-vs-cloud-hosting" },
-      { label: "Host Checker", href: "/" },
-      { label: "Domain Compare", href: "/tools/domain-compare" },
-    ],
-    outbound: [HOSTINGER, { label: "Hostinger Knowledge Base", href: "https://support.hostinger.com/", rel: "nofollow noopener noreferrer" }],
-    category: "guide",
-    changefreq: "monthly",
-    priority: "0.8",
-    schemaType: "Article",
-  },
-];
+// ---------- GUIDES & PROVIDER PAGES ----------
+// Long-form content lives in src/lib/content (Markdown bodies, author, dates).
+export { GUIDE_ROUTES };
 
 // ---------- POLICY PAGES (AdSense-required, in footer only) ----------
 
@@ -965,26 +803,28 @@ export const POLICY_ROUTES: RouteContent[] = [
   },
   {
     path: "/about",
-    title: "About Site Host Finder — Free Host Checker Tools",
-    description: "Site Host Finder builds free host checker, DNS lookup, WHOIS, and webmaster tools used by developers and SEOs worldwide.",
+    title: "About Site Host Finder and Mudit Agarwal",
+    description: "Site Host Finder is built and maintained by Mudit Agarwal. How the tools work, where the data comes from, how guides are written and how the site is funded.",
     h1: "About Site Host Finder",
-    intro: "Site Host Finder is an independent web tools project. We build free, fast hosting intelligence tools — used by developers, SEOs, agencies, and curious site owners worldwide.",
-    keywords: ["about site host finder"],
+    intro: "Site Host Finder is a free set of website lookup tools (host checker, DNS, WHOIS, IP, SSL, HTTP headers and CMS detection) plus guides that explain what the results mean. It is built and maintained by Mudit Agarwal.",
+    keywords: ["about site host finder", "mudit agarwal"],
     sections: [
-      { heading: "Who runs Site Host Finder", body: "Site Host Finder is run by a small, self-funded team of web developers and technical SEOs who spent years switching hosts, debugging DNS migrations and auditing client websites. We got tired of lookup sites that hide results behind signups, cap you at five queries a day, or bury the answer under upsells — so we built the tool we wanted, and opened it to everyone. The site is independently operated and not owned by, or affiliated with, any hosting company." },
-      { heading: "Why this site exists", body: "Every answer our tools give comes from public data — DNS resolvers, WHOIS registries, IP allocation records and the target site's own HTTP response. That data is free, but it is scattered and hard to read. Our job is to query it in one place, translate it into plain English, and return it in a couple of seconds with no account, no rate limit and no cost. If a lookup is uncertain (for example a site sitting behind a CDN), we say so instead of guessing." },
-      { heading: "Our mission", body: "Make hosting intelligence free, fast, and accurate. Most existing tools are slow, paywalled, or rate-limited. We are not." },
-      { heading: "What we offer", body: "Free webmaster tools: master host checker (home page), DNS lookup, WHOIS lookup, IP checker, reverse IP, SSL checker, HTTP header inspector, CMS detector, website down checker, port checker, and domain compare. Plus guides explaining everything." },
-      { heading: "How we fund this", body: "Advertising (Google AdSense) and Hostinger affiliate referrals via /go/hostinger. We never sell user data. Tools stay free forever." },
-      { heading: "Get in touch", body: "Email contact@sitehostfinder.online for feedback, bug reports, partnership requests, or press inquiries." },
+      { heading: "Who runs this site", body: "I'm Mudit Agarwal, the founder and developer of Site Host Finder. I designed and built the tools on this site, I maintain the detection rules behind the host checker, and I write the guides and the hosting provider reference. You can see my code and other projects on GitHub at github.com/mudit-lgtm. The site is independent: it isn't owned by, or part of, any hosting company." },
+      { heading: "Why I built it", body: "Finding out who hosts a website should be simple, but the answer is often wrong or misleading: a lookup says Cloudflare when the site is really on Hostinger, or names the domain registrar instead of the host. Site Host Finder combines IP ownership, DNS, HTTP headers and platform fingerprints into one report, and says so when it can't be sure, for example when a site is behind a CDN." },
+      { heading: "Where the data comes from", body: "Every result comes from public internet data, fetched live when you run a lookup: DNS records from public resolvers, IP and network (ASN) registration data, WHOIS/RDAP registry records, TLS certificates and the HTTP response the target site sends. Provider names are matched using the fingerprints documented on our hosting provider pages. Lookups are not sold or shared." },
+      { heading: "How the guides are written", body: "Each guide is written and reviewed by me, checked against the providers' own documentation and the output of our tools, and dated with when it was last updated. When a provider changes its setup or a reader reports an error, I correct the page and update the date. Corrections are welcome at contact@sitehostfinder.online." },
+      { heading: "How the site is funded", body: "The tools are free. The site is funded by advertising (Google AdSense) and by an affiliate link to Hostinger: if you buy hosting through it, the site may earn a commission at no extra cost to you. Affiliate links are labelled, and they don't change what the tools report or what the guides recommend." },
+      { heading: "Contact", body: "Email contact@sitehostfinder.online for bug reports, corrections, feature ideas or partnership questions. I read every message." },
     ],
     faqs: [],
     related: [
       { label: "Host Checker", href: "/" },
-      { label: "Hosting Guide", href: "/guides/what-is-web-hosting" },
+      { label: "Guides", href: "/guides" },
+      { label: "Hosting provider fingerprints", href: "/hosts" },
       { label: "Contact", href: "/contact" },
     ],
-    outbound: [],
+    outbound: [{ label: "Mudit Agarwal on GitHub", href: "https://github.com/mudit-lgtm", rel: "me noopener noreferrer" }],
+    dateModified: "2026-12-05",
     category: "policy",
     changefreq: "yearly",
     priority: "0.4",
@@ -1157,16 +997,48 @@ for (const route of [HOME_ROUTE, ...TOOL_ROUTES]) {
 
 
 
-// Guide pages are de-indexed: kept accessible, but excluded from sitemap and navigation.
-for (const g of GUIDE_ROUTES) g.noindex = true;
 
 export const ALL_ROUTES: RouteContent[] = [
 
   HOME_ROUTE,
   ...TOOL_ROUTES,
+  GUIDES_HUB_ROUTE,
   ...GUIDE_ROUTES,
+  HOSTS_HUB_ROUTE,
+  ...PROVIDER_ROUTES,
   ...POLICY_ROUTES,
 ];
+
+/** Article-style routes rendered by GuidePage (guides, provider pages, hubs). */
+export const ARTICLE_ROUTES: RouteContent[] = [GUIDES_HUB_ROUTE, ...GUIDE_ROUTES, HOSTS_HUB_ROUTE, ...PROVIDER_ROUTES];
+
+// ---------- TOOL PAGE CLEANUP ----------
+// Drop the generic, templated blocks (geo claims, "quick answer", "what this
+// page covers", use cases, troubleshooting, closing summary) so each tool page
+// is the tool + how it works + how to read results + real mistakes + FAQs,
+// and link each tool to the guide that explains its results in depth.
+const TOOL_GUIDES: Record<string, { label: string; href: string }[]> = {
+  "/tools/dns-lookup": [{ label: "Guide: DNS records explained", href: "/guides/dns-records-explained" }],
+  "/tools/whois-lookup": [{ label: "Guide: registrar vs web host vs DNS provider", href: "/guides/domain-registrar-vs-web-host-vs-dns-provider" }],
+  "/tools/ip-checker": [{ label: "Guide: what is an ASN?", href: "/guides/what-is-an-asn-and-ip-owner" }],
+  "/tools/reverse-ip-lookup": [{ label: "Guide: find where a website is hosted", href: "/guides/how-to-find-where-a-website-is-hosted" }],
+  "/tools/ssl-checker": [{ label: "Guide: move a website without downtime", href: "/guides/how-to-move-a-website-to-a-new-host" }],
+  "/tools/http-headers": [{ label: "Guide: find the real host behind Cloudflare", href: "/guides/website-behind-cloudflare-find-real-host" }],
+  "/tools/cms-detector": [{ label: "Guide: what CMS is this site using?", href: "/guides/how-to-tell-what-cms-a-website-uses" }],
+  "/tools/website-down-checker": [{ label: "Guide: where is my website hosted?", href: "/guides/find-who-hosts-your-own-website" }],
+  "/tools/port-checker": [{ label: "Guide: what is web hosting?", href: "/guides/what-is-web-hosting" }],
+  "/tools/domain-compare": [{ label: "Guide: shared vs VPS vs cloud hosting", href: "/guides/shared-vs-vps-vs-cloud-hosting" }],
+};
+for (const route of TOOL_ROUTES) {
+  route.geoNote = undefined;
+  route.quickAnswer = undefined;
+  route.keyPoints = undefined;
+  route.useCases = undefined;
+  route.troubleshooting = undefined;
+  route.summary = undefined;
+  const extra = [...(TOOL_GUIDES[route.path] ?? []), { label: "Hosting provider fingerprints", href: "/hosts" }];
+  route.related = [...extra, ...route.related.filter((r) => !extra.some((e) => e.href === r.href) && !r.href.startsWith("/guides/"))];
+}
 
 // 301 redirects — old/duplicate URLs collapsed into the home host checker.
 export const REDIRECTS_301: { from: string; to: string }[] = [
