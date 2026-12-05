@@ -4,7 +4,7 @@
 import { renderToString } from "react-dom/server";
 import { StaticRouter } from "react-router-dom/server";
 import { HelmetProvider } from "react-helmet-async";
-import App from "../src/App";
+import { AppRoutes, AppShell } from "../src/App";
 
 export interface RenderedRoute {
   /** Server-rendered body markup for <div id="root">. */
@@ -23,9 +23,11 @@ export function renderRoute(path: string): RenderedRoute {
   const helmetContext: { helmet?: HelmetOutput } = {};
   const body = renderToString(
     <HelmetProvider context={helmetContext}>
-      <StaticRouter location={path}>
-        <App />
-      </StaticRouter>
+      <AppShell>
+        <StaticRouter location={path}>
+          <AppRoutes />
+        </StaticRouter>
+      </AppShell>
     </HelmetProvider>,
   );
 

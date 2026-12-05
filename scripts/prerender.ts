@@ -136,6 +136,9 @@ await build({
   },
   loader: { ".css": "empty", ".svg": "empty", ".png": "empty", ".jpg": "empty" },
   logLevel: "warning",
+  // react-dom/server's Node build calls require("stream"); ESM output has no
+  // require, so provide one via createRequire.
+  banner: { js: 'import { createRequire as __cr } from "module"; const require = __cr(import.meta.url);' },
 });
 
 const { renderRoute } = await import(SSR_BUNDLE);
