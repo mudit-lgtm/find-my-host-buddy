@@ -3,25 +3,64 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { FAQSection } from "@/components/FAQSection";
 import { SeoHead } from "@/components/SeoHead";
-import { TOOL_ROUTES, HOME_ROUTE } from "@/lib/seo/keywordMap";
-import {
-  Server, Globe, Activity, Wifi, Shield, ArrowRightLeft,
-  Lock, FileSearch, Code2, Network, ChevronRight,
-} from "lucide-react";
+import { HOME_ROUTE } from "@/lib/seo/keywordMap";
+import { PROVIDERS as ALL_PROVIDERS } from "@/lib/content/providers";
 
-// Map each tool route to an icon + gradient so the home grid stays visual.
-const TOOL_META: Record<string, { icon: typeof Server; gradient: string; blurb: string }> = {
-  "/tools/dns-lookup":          { icon: Globe,         gradient: "from-purple-500 to-pink-500",   blurb: "A, AAAA, MX, NS, TXT & CNAME" },
-  "/tools/whois-lookup":        { icon: FileSearch,    gradient: "from-amber-500 to-orange-500",  blurb: "Owner, registrar, age & expiry" },
-  "/tools/ip-checker":          { icon: Wifi,          gradient: "from-orange-500 to-amber-500",  blurb: "Your IP + any IP host lookup" },
-  "/tools/ssl-checker":         { icon: Lock,          gradient: "from-emerald-500 to-teal-500",  blurb: "HTTPS issuer, expiry & TLS" },
-  "/tools/http-headers":        { icon: Code2,         gradient: "from-cyan-500 to-blue-500",     blurb: "Headers, status, security" },
-  "/tools/reverse-ip-lookup":   { icon: Network,       gradient: "from-violet-500 to-purple-500", blurb: "Sites on the same server" },
-  "/tools/cms-detector":        { icon: Server,        gradient: "from-indigo-500 to-blue-500",   blurb: "WordPress, Shopify, Wix…" },
-  "/tools/website-down-checker":{ icon: Activity,      gradient: "from-green-500 to-emerald-500", blurb: "Is it up or down right now" },
-  "/tools/port-checker":        { icon: Shield,        gradient: "from-rose-500 to-red-500",      blurb: "Test open TCP ports" },
-  "/tools/domain-compare":      { icon: ArrowRightLeft,gradient: "from-indigo-500 to-blue-500",   blurb: "Side-by-side compare" },
-};
+// Homepage: utility first. The host input sits above the fold on mobile; the
+// one visual moment is the lookup trace, which shows what a check actually does
+// using a real result (github.com, as resolved from India in Dec 2026).
+
+const TRACE = [
+  { step: "Domain", value: "github.com", note: "What you type" },
+  { step: "IP address", value: "4.186.157.192", note: "From a live DNS lookup" },
+  { step: "Network (ASN)", value: "AS8075 Microsoft", note: "Who announces that IP" },
+  { step: "Hosting provider", value: "Microsoft Azure", note: "Matched from the network owner" },
+];
+
+const TOOL_GROUPS: { question: string; tools: { label: string; href: string; detail: string }[] }[] = [
+  {
+    question: "Who hosts it?",
+    tools: [
+      { label: "IP checker", href: "/tools/ip-checker", detail: "Network owner and location of any IP" },
+      { label: "Reverse IP lookup", href: "/tools/reverse-ip-lookup", detail: "Other sites on the same server" },
+      { label: "Domain compare", href: "/tools/domain-compare", detail: "Two sites side by side" },
+    ],
+  },
+  {
+    question: "How is it set up?",
+    tools: [
+      { label: "DNS lookup", href: "/tools/dns-lookup", detail: "A, CNAME, MX, NS and TXT records" },
+      { label: "WHOIS lookup", href: "/tools/whois-lookup", detail: "Registrar, age and expiry" },
+      { label: "CMS detector", href: "/tools/cms-detector", detail: "WordPress, Shopify, Wix and more" },
+      { label: "HTTP header checker", href: "/tools/http-headers", detail: "Server, CDN and security headers" },
+    ],
+  },
+  {
+    question: "Is it working?",
+    tools: [
+      { label: "Website down checker", href: "/tools/website-down-checker", detail: "Status code and response time" },
+      { label: "SSL checker", href: "/tools/ssl-checker", detail: "Issuer and days until expiry" },
+      { label: "Port checker", href: "/tools/port-checker", detail: "Open, closed or filtered" },
+    ],
+  },
+];
+
+const PROVIDERS = [
+  { label: "Cloudflare", href: "/hosts/cloudflare" },
+  { label: "AWS", href: "/hosts/amazon-web-services" },
+  { label: "Google Cloud", href: "/hosts/google-cloud" },
+  { label: "Hostinger", href: "/hosts/hostinger" },
+  { label: "GoDaddy", href: "/hosts/godaddy" },
+  { label: "Shopify", href: "/hosts/shopify" },
+  { label: "Vercel", href: "/hosts/vercel" },
+  { label: "Wix", href: "/hosts/wix" },
+];
+
+const GUIDES = [
+  { label: "The checker says Cloudflare. Now what?", href: "/guides/website-behind-cloudflare-find-real-host" },
+  { label: "Where is my own website hosted?", href: "/guides/find-who-hosts-your-own-website" },
+  { label: "Five ways to find where a website is hosted", href: "/guides/how-to-find-where-a-website-is-hosted" },
+];
 
 const Index = () => {
   return (
@@ -30,72 +69,112 @@ const Index = () => {
       <Header />
 
       <main className="flex-1">
-        <section className="border-b">
-          <div className="container mx-auto flex max-w-5xl flex-col items-center px-4 py-5 text-center sm:py-8">
-            <h1 className="max-w-3xl font-display text-2xl font-bold leading-tight text-foreground sm:text-4xl">
-              {HOME_ROUTE.h1}
-            </h1>
-            <div className="mt-4 flex w-full justify-center sm:mt-5">
-              <SearchBar showExtras={false} />
+        {/* Hero: headline + input (left), lookup trace (right / below on mobile) */}
+        <section className="border-b bg-card">
+          <div className="container mx-auto grid max-w-6xl gap-8 px-4 py-6 sm:py-12 lg:grid-cols-[1.1fr_1fr] lg:items-center lg:gap-14 lg:py-16">
+            <div>
+              <h1 className="max-w-xl font-display text-[1.65rem] font-bold leading-[1.15] tracking-tight text-foreground sm:text-4xl lg:text-[2.6rem]">
+                {HOME_ROUTE.h1}
+              </h1>
+              <p id="speakable-intro" className="mt-3 max-w-lg text-sm leading-relaxed text-muted-foreground sm:mt-4 sm:text-base">
+                {HOME_ROUTE.intro}
+              </p>
+              <div className="mt-5 sm:mt-7">
+                <SearchBar showTrust={false} align="start" />
+              </div>
+            </div>
+
+            <figure className="rounded-2xl border bg-background p-5 sm:p-6" aria-labelledby="trace-caption">
+              <figcaption id="trace-caption" className="mb-4 flex items-baseline justify-between gap-3">
+                <span className="font-display text-base font-semibold text-foreground">What one lookup finds</span>
+                <span className="text-xs text-muted-foreground">Example: github.com</span>
+              </figcaption>
+              <ol className="relative space-y-0">
+                {TRACE.map((t, i) => (
+                  <li key={t.step} className="trace-step relative grid grid-cols-[1.25rem_1fr] gap-x-3 pb-4 last:pb-0" style={{ animationDelay: `${i * 220}ms` }}>
+                    {/* connector line + node */}
+                    <span aria-hidden="true" className="relative flex justify-center">
+                      <span className={`mt-1.5 h-2.5 w-2.5 rounded-full ring-4 ${i === TRACE.length - 1 ? "bg-accent ring-accent/20" : "bg-primary ring-primary/15"}`} />
+                      {i < TRACE.length - 1 && <span className="absolute top-5 bottom-[-0.25rem] w-px bg-border" />}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-xs text-muted-foreground">{t.step}</p>
+                      <p className={`font-mono text-[0.95rem] text-foreground break-all ${i === TRACE.length - 1 ? "font-semibold" : ""}`}>{t.value}</p>
+                      <p className="text-xs text-muted-foreground/80">{t.note}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+              <p className="mt-4 border-t pt-3 text-xs leading-relaxed text-muted-foreground">
+                Its DNS runs on Amazon Route 53, but the site is served from Azure. That's why we trust the IP owner over
+                the nameservers. Sites behind a CDN show the CDN;{" "}
+                <a href="/guides/website-behind-cloudflare-find-real-host" className="text-primary hover:underline">here's how to see past it</a>.
+              </p>
+            </figure>
+          </div>
+        </section>
+
+        {/* Tools, grouped by the question they answer */}
+        <section aria-labelledby="tools-heading" className="container mx-auto max-w-6xl px-4 py-10 sm:py-14">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="tools-heading" className="font-display text-2xl font-bold text-foreground">More free website tools</h2>
+            <a href="/tools" className="text-sm font-medium text-primary hover:underline">See all tools</a>
+          </div>
+          <div className="mt-6 grid gap-8 sm:grid-cols-2 lg:grid-cols-3 lg:gap-10">
+            {TOOL_GROUPS.map((g) => (
+              <div key={g.question}>
+                <h3 className="border-b pb-2 font-display text-base font-semibold text-foreground">{g.question}</h3>
+                <ul className="mt-1">
+                  {g.tools.map((t) => (
+                    <li key={t.href}>
+                      <a href={t.href} className="group flex flex-col rounded-md px-2 py-2.5 -mx-2 hover:bg-muted focus-visible:bg-muted">
+                        <span className="font-medium text-foreground group-hover:text-primary">{t.label}</span>
+                        <span className="text-sm text-muted-foreground">{t.detail}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Reading the result: provider pages + guides */}
+        <section aria-labelledby="read-heading" className="border-y bg-card">
+          <div className="container mx-auto grid max-w-6xl gap-10 px-4 py-10 sm:py-12 lg:grid-cols-2">
+            <div>
+              <h2 id="read-heading" className="font-display text-xl font-bold text-foreground">Got a result? See what it means</h2>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Each provider page lists the nameservers, headers and IP ranges that identify it, and when a result points to a CDN instead of the real host.
+              </p>
+              <ul className="mt-4 flex flex-wrap gap-2">
+                {PROVIDERS.map((p) => (
+                  <li key={p.href}>
+                    <a href={p.href} className="inline-block rounded-full border bg-background px-3 py-1.5 text-sm text-foreground hover:border-primary hover:text-primary">
+                      {p.label}
+                    </a>
+                  </li>
+                ))}
+                <li>
+                  <a href="/hosts" className="inline-block px-2 py-1.5 text-sm font-medium text-primary hover:underline">All {ALL_PROVIDERS.length} providers</a>
+                </li>
+              </ul>
+            </div>
+            <div>
+              <h2 className="font-display text-xl font-bold text-foreground">Guides</h2>
+              <ul className="mt-3 divide-y">
+                {GUIDES.map((g) => (
+                  <li key={g.href}>
+                    <a href={g.href} className="block py-3 text-foreground hover:text-primary">{g.label}</a>
+                  </li>
+                ))}
+              </ul>
+              <a href="/guides" className="mt-2 inline-block text-sm font-medium text-primary hover:underline">All guides</a>
             </div>
           </div>
         </section>
 
-        <section aria-labelledby="what-this-shows" className="container mx-auto max-w-5xl px-4 py-5">
-          <h2 id="what-this-shows" className="mb-3 text-center font-display text-sm font-semibold text-muted-foreground">
-            What this shows
-          </h2>
-          <div className="grid grid-cols-2 border-y sm:grid-cols-4">
-            {["Hosting provider", "Server IP", "Server location", "Network owner"].map((item) => (
-              <div key={item} className="border-b px-3 py-3 text-center text-sm font-medium text-foreground last:border-b-0 even:border-l sm:border-b-0 sm:even:border-l-0 sm:[&:not(:first-child)]:border-l">
-                {item}
-              </div>
-            ))}
-          </div>
-          <p id="speakable-intro" className="mx-auto mt-4 max-w-3xl text-center text-sm leading-relaxed text-muted-foreground">
-            {HOME_ROUTE.intro}
-          </p>
-        </section>
-
-        <div className="border-t">
-          <FAQSection />
-        </div>
-
-        <section className="container mx-auto max-w-6xl px-4 py-8 sm:py-10">
-          <div className="text-center mb-8">
-            <h2 className="font-display text-2xl md:text-3xl font-bold mb-2">
-              <span className="text-gradient">More Free Website Tools</span>
-            </h2>
-            <p className="text-muted-foreground">
-              Choose a focused checker for more website details, or <a href="/tools" className="text-primary hover:underline">see all tools</a>.
-            </p>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {TOOL_ROUTES.map((r) => {
-              const m = TOOL_META[r.path];
-              if (!m) return null;
-              const Icon = m.icon;
-              return (
-                <a
-                  key={r.path}
-                  href={r.path}
-                  className="group flex items-start gap-3 rounded-xl border bg-card p-4 hover:shadow-lg hover:border-primary/40 transition-all"
-                >
-                  <div className={`shrink-0 flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br ${m.gradient} text-white shadow-md group-hover:scale-110 transition-transform`}>
-                    <Icon className="h-5 w-5" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="font-display font-semibold text-foreground text-sm leading-tight">
-                      {r.h1.split(" — ")[0]}
-                    </p>
-                    <p className="text-xs text-muted-foreground mt-0.5">{m.blurb}</p>
-                  </div>
-                  <ChevronRight className="h-4 w-4 text-muted-foreground self-center" />
-                </a>
-              );
-            })}
-          </div>
-        </section>
+        <FAQSection />
       </main>
 
       <Footer />
