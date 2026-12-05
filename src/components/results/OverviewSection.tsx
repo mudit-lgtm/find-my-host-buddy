@@ -3,8 +3,10 @@ import { CopyButton } from "@/components/CopyButton";
 import { Badge } from "@/components/ui/badge";
 import { Server, MapPin, Activity } from "lucide-react";
 import type { HostingResult } from "@/lib/types";
+import { providerPagePath } from "@/lib/content/providers";
 
 export function OverviewSection({ data }: { data: HostingResult }) {
+  const providerPage = providerPagePath(data.hostingProvider);
   return (
     <div className="grid gap-4 sm:gap-5 md:grid-cols-2">
       <div className="md:col-span-2 animate-fade-in animate-fade-in-delay-1">
@@ -14,6 +16,11 @@ export function OverviewSection({ data }: { data: HostingResult }) {
             <p className="text-xs sm:text-sm text-muted-foreground">IP: {data.ipAddress}</p>
             <CopyButton text={data.ipAddress} />
           </div>
+          {providerPage && (
+            <a href={providerPage} className="mt-2 inline-block text-xs sm:text-sm text-primary hover:underline">
+              What a {data.hostingProvider} result means, and how to confirm it →
+            </a>
+          )}
         </ResultCard>
       </div>
       <div className="animate-fade-in animate-fade-in-delay-2">

@@ -10,6 +10,7 @@ import { resolve } from "path";
 import { tmpdir } from "os";
 import { build } from "esbuild";
 import { ALL_ROUTES, BASE_URL, type RouteContent } from "../src/lib/seo/keywordMap.ts";
+import { AUTHOR } from "../src/lib/content/author.ts";
 
 const DIST = resolve("dist");
 const TEMPLATE_PATH = resolve(DIST, "index.html");
@@ -88,7 +89,38 @@ function buildSchemas(route: RouteContent, url: string): string {
     );
   }
 
-  if (route.category === "guide" || route.category === "policy") {
+  if (route.category === "guide" && route.schemaType === "Article") {
+    blocks.push({
+      "@context": "https://schema.org",
+      "@type": "Article",
+      headline: route.h1,
+      description: route.description,
+      url,
+      mainEntityOfPage: url,
+      inLanguage: "en",
+      datePublished: route.datePublished,
+      dateModified: route.dateModified,
+      author: { "@type": "Person", name: AUTHOR.name, url: `${BASE_URL}${AUTHOR.url}`, sameAs: [AUTHOR.github] },
+      publisher: { "@type": "Organization", name: "Site Host Finder", url: `${BASE_URL}/`, logo: { "@type": "ImageObject", url: `${BASE_URL}/favicon.svg` } },
+    });
+    const section = route.section === "hosts" ? { name: "Hosting providers", item: `${BASE_URL}/hosts` } : { name: "Guides", item: `${BASE_URL}/guides` };
+    blocks.push({
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: `${BASE_URL}/` },
+        { "@type": "ListItem", position: 2, ...section },
+        { "@type": "ListItem", position: 3, name: route.h1, item: url },
+      ],
+    });
+    if (route.faqs.length) {
+      blocks.push({
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        mainEntity: route.faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+      });
+    }
+  } else if (route.category === "guide" || route.category === "policy") {
     blocks.push({
       "@context": "https://schema.org",
       "@type": "WebPage",

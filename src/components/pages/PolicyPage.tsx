@@ -2,6 +2,7 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { SeoHead } from "@/components/SeoHead";
 import type { RouteContent } from "@/lib/seo/keywordMap";
+import { formatDate } from "@/lib/content/author";
 
 export default function PolicyPage({ route }: { route: RouteContent }) {
   return (
@@ -11,7 +12,7 @@ export default function PolicyPage({ route }: { route: RouteContent }) {
       <main className="flex-1 container max-w-3xl mx-auto px-4 py-10">
         <h1 className="font-display text-3xl md:text-4xl font-bold tracking-tight">{route.h1}</h1>
         <p className="mt-4 text-muted-foreground leading-relaxed">{route.intro}</p>
-        <p className="mt-2 text-xs text-muted-foreground">Last updated: April 2026</p>
+        <p className="mt-2 text-xs text-muted-foreground">Last updated: {route.dateModified ? formatDate(route.dateModified) : "April 2026"}</p>
 
         {route.path === "/contact" && (
           <section className="mt-8 rounded-lg border bg-card p-6">

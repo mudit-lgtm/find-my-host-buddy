@@ -34,6 +34,8 @@ export function Header() {
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
+          <a href="/guides" className="px-3 py-2 rounded-lg text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors">Guides</a>
+          <a href="/hosts" className="px-3 py-2 rounded-lg text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors">Hosts</a>
           <a href="/about" className="px-3 py-2 rounded-lg text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors">About</a>
           <a href="/contact" className="px-3 py-2 rounded-lg text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors">Contact</a>
         </nav>
@@ -54,6 +56,13 @@ export function Header() {
                   {toolLinks.map((link) => (
                     <a key={link.href} href={link.href} onClick={() => setOpen(false)} className="px-3 py-2 rounded-lg text-sm font-medium text-foreground hover:bg-muted">{link.label}</a>
                   ))}
+                </nav>
+              </div>
+              <div>
+                <p className="px-3 text-xs font-display font-semibold uppercase tracking-wider text-muted-foreground mb-2">Learn</p>
+                <nav className="flex flex-col gap-1">
+                  <a href="/guides" onClick={() => setOpen(false)} className="px-3 py-2 rounded-lg text-sm font-medium text-foreground hover:bg-muted">Guides</a>
+                  <a href="/hosts" onClick={() => setOpen(false)} className="px-3 py-2 rounded-lg text-sm font-medium text-foreground hover:bg-muted">Hosting provider fingerprints</a>
                 </nav>
               </div>
               <div>

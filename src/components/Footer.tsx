@@ -11,12 +11,12 @@ const companyLinks = [
   { label: "Contact Us", href: "/contact" },
 ];
 
-// Guides are de-indexed and removed from navigation — Resources column
-// now points to authoritative external references instead.
 const resourceLinks = [
-  { label: "ICANN — Domain Registration", href: "https://www.icann.org" },
-  { label: "Cloudflare — What is DNS?", href: "https://www.cloudflare.com/learning/dns/what-is-dns/" },
-  { label: "MDN — HTTP Headers", href: "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers" },
+  { label: "All guides", href: "/guides" },
+  { label: "Hosting provider fingerprints", href: "/hosts" },
+  { label: "Find where a website is hosted", href: "/guides/how-to-find-where-a-website-is-hosted" },
+  { label: "Host checker says Cloudflare?", href: "/guides/website-behind-cloudflare-find-real-host" },
+  { label: "DNS records explained", href: "/guides/dns-records-explained" },
 ];
 
 const legalLinks = [
@@ -68,12 +68,12 @@ export function Footer() {
         <div className="grid gap-8 sm:gap-10 grid-cols-2 lg:grid-cols-4">
           <Column title="Tools" links={toolLinks} />
           <Column title="Company" links={companyLinks} />
-          <Column title="Resources" links={resourceLinks} />
+          <Column title="Learn" links={resourceLinks} />
           <Column title="Legal" links={legalLinks} />
         </div>
 
         <div className="mt-10 pt-6 border-t flex flex-col sm:flex-row items-center justify-between gap-3 text-sm text-muted-foreground">
-          <p>© {new Date().getFullYear()} Site Host Finder. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} Site Host Finder · Built by <a href="/about" className="hover:text-primary">Mudit Agarwal</a></p>
           <p>Free hosting, DNS &amp; WHOIS lookup tools — accurate worldwide.</p>
         </div>
       </div>
