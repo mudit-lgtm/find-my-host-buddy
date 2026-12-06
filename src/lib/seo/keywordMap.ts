@@ -750,6 +750,7 @@ export const POLICY_ROUTES: RouteContent[] = [
     outbound: [
       { label: "Google Ads Settings", href: "https://adssettings.google.com", rel: "noopener noreferrer" },
       { label: "AboutAds opt-out", href: "https://www.aboutads.info", rel: "noopener noreferrer" },
+      { label: "How Google uses data from partner sites", href: "https://policies.google.com/technologies/partner-sites", rel: "noopener noreferrer" },
     ],
     dateModified: "2026-12-06",
     category: "policy",

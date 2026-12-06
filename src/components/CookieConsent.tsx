@@ -49,7 +49,7 @@ function apply(c: Choice) {
 }
 
 /** Resolves true when Google's TCF CMP is active for this visitor (GDPR applies). */
-function googleCmpApplies(timeoutMs = 2500): Promise<boolean> {
+function googleCmpApplies(timeoutMs = 800): Promise<boolean> {
   return new Promise((resolve) => {
     const start = Date.now();
     const poll = () => {
@@ -111,12 +111,8 @@ export function CookieConsent() {
       <div className="mx-auto max-w-3xl rounded-xl border bg-card p-4 shadow-lg sm:p-5">
         <h2 id="cookie-title" className="font-display text-base font-semibold text-foreground">Cookies on Site Host Finder</h2>
         <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
-          We use cookies to show ads from Google AdSense and to measure how the site is used. Google may use them to
-          personalise the ads you see. The tools work whether you accept or not. Read the{" "}
-          <a href="/privacy" className="text-primary underline-offset-2 hover:underline">privacy policy</a> or Google's{" "}
-          <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer" className="text-primary underline-offset-2 hover:underline">
-            how Google uses data from sites that use its services
-          </a>.
+          We and Google use cookies for ads and site measurement. The tools work either way. See our{" "}
+          <a href="/privacy" className="text-primary underline-offset-2 hover:underline">privacy policy</a>.
         </p>
 
         {custom && (
