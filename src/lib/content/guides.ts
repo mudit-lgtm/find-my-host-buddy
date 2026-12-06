@@ -11,8 +11,15 @@ type GuideInput = Omit<RouteContent, "category" | "changefreq" | "priority" | "s
 
 const ext = (label: string, href: string) => ({ label, href, rel: "noopener noreferrer" });
 
+/** First figure in a Markdown body: ![alt](src "caption"){WxH} */
+function leadImage(body?: string): RouteContent["image"] {
+  const m = body?.match(/!\[([^\]]+)\]\((\S+?)(?:\s+"[^"]*")?\)\{(\d+)x(\d+)\}/);
+  return m ? { alt: m[1], src: m[2], width: Number(m[3]), height: Number(m[4]) } : undefined;
+}
+
 function guide(g: GuideInput): RouteContent {
   return {
+    image: leadImage(g.body),
     keywords: [],
     outbound: [],
     ...g,
@@ -41,14 +48,16 @@ Enter the domain in our [host checker](/). It resolves the domain to an IP addre
 
 The answer gets less reliable in two situations:
 
-- The site is behind a **CDN or reverse proxy** (Cloudflare, Fastly, Akamai). The IP you see belongs to the CDN, not the host.
-- The host **runs on someone else's cloud**. SiteGround and Kinsta run on Google Cloud, and WP Engine runs on Google Cloud and AWS, so the IP owner is the cloud, not the brand.
+- The site is behind a **[CDN](https://www.cloudflare.com/learning/cdn/what-is-a-cdn/) or reverse proxy** ([Cloudflare](/hosts/cloudflare), [Fastly](/hosts/fastly), [Akamai](/hosts/akamai)). The IP you see belongs to the CDN, not the host.
+- The host **runs on someone else's cloud**. [SiteGround](/hosts/siteground) and [Kinsta](/hosts/kinsta) run on Google Cloud, and [WP Engine](/hosts/wp-engine) runs on Google Cloud and AWS, so the IP owner is the cloud, not the brand.
 
 The methods below handle both cases.
 
+![Flowchart of a hosting lookup: a domain resolves through DNS to an IP address, the IP registry gives the network (ASN), and the network owner is matched to a hosting provider. If the owner is a CDN such as Cloudflare, the next step is to check MX records, subdomains and HTTP headers.](/images/guides/how-to-find-where-a-website-is-hosted.webp "A hosting lookup in four hops, plus the extra step for sites behind a CDN."){1500x700}
+
 ## Method 1: IP address and network owner
 
-Every website answers from an IP address. Regional internet registries record which organisation each block of addresses belongs to, and every network that routes traffic has an autonomous system number (ASN). Looking up the ASN tells you whose network the server is on: \`AS24940\` is Hetzner, \`AS14061\` is DigitalOcean, \`AS16509\` is Amazon.
+Every website answers from an IP address. [Regional internet registries](https://www.iana.org/numbers) record which organisation each block of addresses belongs to, and every network that routes traffic has an autonomous system number (ASN). Looking up the ASN tells you whose network the server is on: \`AS24940\` is [Hetzner](/hosts/hetzner), \`AS14061\` is [DigitalOcean](/hosts/digitalocean), \`AS16509\` is [Amazon](/hosts/amazon-web-services). The [ASN guide](/guides/what-is-an-asn-and-ip-owner) explains how that mapping works.
 
 You can do it yourself from a terminal:
 
@@ -57,11 +66,11 @@ nslookup example.com
 whois 203.0.113.10
 \`\`\`
 
-The first command gives you the IP. The second shows the organisation and network that hold it. Our [IP checker](/tools/ip-checker) does both in one step and adds the server's approximate location.
+The first command ([nslookup](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/nslookup) works on Windows, macOS and Linux) gives you the IP. The second shows the organisation and network that hold it; ICANN's [registration data lookup](https://lookup.icann.org/) does the same in a browser. Our [IP checker](/tools/ip-checker) does both in one step and adds the server's approximate location.
 
 ## Method 2: DNS records
 
-A [DNS lookup](/tools/dns-lookup) shows three things that matter here:
+A [DNS lookup](/tools/dns-lookup) shows three things that matter here (each record type is explained in [DNS records explained](/guides/dns-records-explained)):
 
 1. **A / AAAA records**: the IP addresses the domain points to (feed these into method 1).
 2. **CNAME records**: aliases such as \`shops.myshopify.com\`, \`*.wpengine.com\` or \`cname.vercel-dns.com\`. A CNAME to a platform's domain is often the single clearest proof of where a site lives.
@@ -71,7 +80,7 @@ MX and TXT records help too. Mail is rarely routed through a CDN, so the mail ho
 
 ## Method 3: HTTP response headers
 
-When a browser requests a page, the server sends back headers along with the HTML. Many hosts and platforms leave a signature in them. Check any site with the [HTTP header checker](/tools/http-headers):
+When a browser requests a page, the server sends back [HTTP headers](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers) along with the HTML. Many hosts and platforms leave a signature in them. Check any site with the [HTTP header checker](/tools/http-headers):
 
 | Header | Means |
 |---|---|
@@ -129,15 +138,17 @@ Cloudflare's proxy sits in front of millions of sites, so "Cloudflare" is the mo
     keywords: ["website hosted by cloudflare", "find real ip behind cloudflare", "hosting checker shows cloudflare"],
     body: `## Why Cloudflare shows up so often
 
-Cloudflare offers a free plan that puts its network in front of a website. The site owner changes their nameservers to Cloudflare, switches the "proxy" toggle on (the orange cloud), and from then on visitors' browsers connect to a Cloudflare edge server. Cloudflare fetches pages from the real server (the **origin**), caches what it can and passes the rest through.
+Cloudflare offers a free plan that puts its network in front of a website. The site owner changes their nameservers to Cloudflare, switches the ["proxy" toggle](https://developers.cloudflare.com/dns/proxy-status/) on (the orange cloud), and from then on visitors' browsers connect to a Cloudflare edge server. Cloudflare fetches pages from the real server (the **origin**), caches what it can and passes the rest through.
 
-A hosting checker asks DNS for the site's IP address, and DNS returns a Cloudflare address in \`AS13335\`. The checker correctly reports that this IP belongs to Cloudflare. It just isn't the answer you wanted.
+A hosting checker asks DNS for the site's IP address, and DNS returns a Cloudflare address in \`AS13335\`, one of the ranges Cloudflare [publishes](https://www.cloudflare.com/ips/). The checker correctly reports that this IP belongs to Cloudflare. It just isn't the answer you wanted.
+
+![Diagram: a visitor's request goes to a Cloudflare edge server with an AS13335 IP address, which forwards it to the hidden origin server. Three public clues point to the origin: MX and SPF records, unproxied subdomains, and host-specific HTTP headers.](/images/guides/website-behind-cloudflare-find-real-host.webp "Lookups see Cloudflare's edge. Mail records, subdomains and headers often point to the origin."){1500x700}
 
 ## When Cloudflare really is the host
 
 Sometimes Cloudflare is the real answer:
 
-- **Cloudflare Pages** sites (often with a \`*.pages.dev\` alias) are static sites hosted by Cloudflare.
+- **[Cloudflare Pages](https://developers.cloudflare.com/pages/)** sites (often with a \`*.pages.dev\` alias) are static sites hosted by Cloudflare.
 - **Cloudflare Workers** apps run on Cloudflare's edge, with no separate origin.
 
 If the site is a static site or a small app and none of the clues below point anywhere else, it may be one of these.
@@ -146,10 +157,10 @@ If the site is a static site or a small app and none of the clues below point an
 
 Cloudflare passes most of the origin's response headers through. Run the site through the [HTTP header checker](/tools/http-headers) and look past \`server: cloudflare\` and \`cf-ray\`:
 
-- \`x-kinsta-cache\`: Kinsta (Kinsta routes every site through Cloudflare).
-- \`platform: hostinger\` or \`panel: hpanel\`: Hostinger.
-- \`x-powered-by: WP Engine\` or \`wpe-backend\`: WP Engine.
-- \`powered-by: Shopify\` or \`x-shopid\`: Shopify, which also uses Cloudflare at its edge.
+- \`x-kinsta-cache\`: [Kinsta](/hosts/kinsta) (Kinsta routes every site through Cloudflare).
+- \`platform: hostinger\` or \`panel: hpanel\`: [Hostinger](/hosts/hostinger).
+- \`x-powered-by: WP Engine\` or \`wpe-backend\`: [WP Engine](/hosts/wp-engine).
+- \`powered-by: Shopify\` or \`x-shopid\`: [Shopify](/hosts/shopify), which also uses Cloudflare at its edge.
 - \`x-litespeed-cache\`: a LiteSpeed web server, common on Hostinger, Namecheap and many cPanel hosts. It narrows things down without naming a host.
 
 ## Clue 2: mail and SPF records
@@ -157,9 +168,9 @@ Cloudflare passes most of the origin's response headers through. Run the site th
 Email isn't proxied through Cloudflare. A [DNS lookup](/tools/dns-lookup) of the domain's MX and TXT records often shows:
 
 - MX records on the hosting company's own mail servers (common with cPanel shared hosting).
-- An SPF record such as \`v=spf1 include:_spf.<host>.com ~all\` that names the host's outgoing mail servers.
+- An [SPF record](https://www.rfc-editor.org/rfc/rfc7208) such as \`v=spf1 include:_spf.<host>.com ~all\` that names the host's outgoing mail servers.
 
-If MX points to Google Workspace or Microsoft 365, mail tells you nothing about the web host, so move on to the next clue.
+If MX points to Google Workspace or Microsoft 365, mail tells you nothing about the web host, so move on to the next clue. ([DNS records explained](/guides/dns-records-explained) shows how to read MX and TXT records.)
 
 ## Clue 3: unproxied subdomains
 
@@ -199,9 +210,11 @@ If your own site shows Cloudflare and you've forgotten where it's hosted, log in
     keywords: ["where is my website hosted", "who is hosting my website", "find my web host"],
     body: `## Step 1: find the server's network owner
 
-Enter your domain in the [host checker](/). If it names a hosting company such as Hostinger, GoDaddy, Bluehost, SiteGround or OVH, that's almost certainly where your account is.
+Enter your domain in the [host checker](/). If it names a hosting company such as [Hostinger](/hosts/hostinger), [GoDaddy](/hosts/godaddy), [Bluehost](/hosts/bluehost), [SiteGround](/hosts/siteground) or [OVH](/hosts/ovhcloud), that's almost certainly where your account is.
 
-If it names a **cloud** (AWS, Google Cloud, Azure, DigitalOcean), the site may be on a server your developer created, or on a managed host that runs on that cloud. If it names a **CDN** (Cloudflare, Fastly), you need step 2.
+If it names a **cloud** (AWS, Google Cloud, Azure, DigitalOcean), the site may be on a server your developer created, or on a managed host that runs on that cloud. If it names a **CDN** (Cloudflare, Fastly), you need step 2, and our guide to [the real host behind Cloudflare](/guides/website-behind-cloudflare-find-real-host) goes deeper.
+
+![Decision flowchart for finding your own host: run the host checker; if the result is a CDN, open the CDN dashboard and check the A record; if it is a site builder like Wix or Shopify, log in to that platform; otherwise search your inbox for invoices and recover the hosting account.](/images/guides/find-who-hosts-your-own-website.webp "The decision path most people follow to find, and get back into, their own hosting."){1500x900}
 
 ## Step 2: check your DNS records
 
@@ -211,7 +224,7 @@ Open the [DNS lookup](/tools/dns-lookup) and look at:
 - **A record or CNAME**: where the website itself points. A CNAME such as \`*.wpenginepowered.com\`, \`shops.myshopify.com\` or \`ext-cust.squarespace.com\` names the platform outright.
 - **MX records**: where your email is handled. If they point at your web host's mail servers, that's another confirmation.
 
-If your nameservers are Cloudflare, log in to Cloudflare, open the DNS tab, and the A record's value is your real server's IP. Check it with the [IP checker](/tools/ip-checker).
+If your nameservers are Cloudflare, log in to Cloudflare, open the [DNS records](https://developers.cloudflare.com/dns/manage-dns-records/) page, and the A record's value is your real server's IP. Check it with the [IP checker](/tools/ip-checker).
 
 ## Step 3: confirm the platform
 
@@ -237,7 +250,7 @@ If you find the company but not the login:
 
 ## Don't confuse the domain with the hosting
 
-Your **domain** may be registered at a different company from your **hosting**. Run a [WHOIS lookup](/tools/whois-lookup) to see the registrar and the expiry date. If the domain expires, the site goes offline even if the hosting is paid, so make sure you control both. The difference is explained in [registrar vs host vs DNS provider](/guides/domain-registrar-vs-web-host-vs-dns-provider).
+Your **domain** may be registered at a different company from your **hosting**. Run a [WHOIS lookup](/tools/whois-lookup) (or ICANN's own [lookup tool](https://lookup.icann.org/)) to see the registrar and the expiry date. If the domain expires, the site goes offline even if the hosting is paid, so make sure you control both. The difference is explained in [registrar vs host vs DNS provider](/guides/domain-registrar-vs-web-host-vs-dns-provider).
 
 ## Once you're back in
 
@@ -267,31 +280,33 @@ Write down the host, the registrar, the DNS provider and the login email in a pa
 
 | Role | What it does | How to find it |
 |---|---|---|
-| Registrar | Sells and renews the domain name; holds ownership records | [WHOIS lookup](/tools/whois-lookup), "Registrar" field |
+| Registrar | Sells and renews the domain name; holds ownership records ([ICANN-accredited](https://lookup.icann.org/)) | [WHOIS lookup](/tools/whois-lookup), "Registrar" field |
 | DNS provider | Answers "what IP is this domain?" for the whole internet | [DNS lookup](/tools/dns-lookup), NS records |
 | Web host | Runs the server that serves the website | [Host checker](/) (IP owner), headers, CNAMEs |
 | Email host | Receives and sends mail for the domain | DNS lookup, MX records |
 
 One company can play all four roles. If you buy a domain and a hosting plan from Hostinger and use its email, Hostinger does everything. But each role can also be a different company.
 
+![Diagram of the four roles behind one domain: the registrar sells and renews the domain (found with WHOIS), the DNS provider answers lookups (NS records), the web host runs the server (IP owner), and the email host receives mail (MX records).](/images/guides/domain-registrar-vs-web-host-vs-dns-provider.webp "Four separate jobs, each found with a different lookup."){1500x700}
+
 ## A common real-world setup
 
-- Domain registered at **Namecheap** (cheap renewals)
-- DNS on **Cloudflare** (fast and free, with a proxy in front)
-- Website hosted on **DigitalOcean** or a managed WordPress host
+- Domain registered at **[Namecheap](/hosts/namecheap)** (cheap renewals)
+- DNS on **[Cloudflare](/hosts/cloudflare)** (fast and free, with a proxy in front)
+- Website hosted on **[DigitalOcean](/hosts/digitalocean)** or a managed WordPress host
 - Email on **Google Workspace**
 
 In this setup, WHOIS says Namecheap, the nameservers say Cloudflare, a basic host checker also says Cloudflare (because of the proxy), and MX says Google. None of these is the web host. Only the origin server, hidden behind Cloudflare, is.
 
 ## Why nameservers are a weak hosting signal
 
-When you register a domain, the registrar points it at its own free DNS by default: \`domaincontrol.com\` for GoDaddy, \`registrar-servers.com\` for Namecheap, \`ui-dns.*\` for IONOS. Many owners never change this and simply add an A record pointing at a host somewhere else. So a lookup that shows GoDaddy nameservers is telling you where the DNS is managed, nothing more. Always check who owns the IP address in the A record too.
+When you register a domain, the registrar points it at its own free DNS by default: \`domaincontrol.com\` for [GoDaddy](/hosts/godaddy), \`registrar-servers.com\` for [Namecheap](/hosts/namecheap), \`ui-dns.*\` for [IONOS](/hosts/ionos). Many owners never change this and simply add an A record pointing at a host somewhere else. So a lookup that shows GoDaddy nameservers is telling you where the DNS is managed, nothing more. Always check who owns the IP address in the A record too.
 
 ## Why it matters
 
-- **Moving a website** means changing the web host and then updating DNS. The domain usually stays at the registrar.
+- **Moving a website** means changing the web host and then updating DNS (step by step in our [migration guide](/guides/how-to-move-a-website-to-a-new-host)). The domain usually stays at the registrar.
 - **Transferring a domain** means changing registrars. The website doesn't have to move at all.
-- **Expired domain vs expired hosting**: if the domain lapses, the whole site and its email stop working, even with hosting paid up. If hosting lapses, the site goes down but the domain is still yours.
+- **Expired domain vs expired hosting** (see ICANN's [registrant rights and responsibilities](https://www.icann.org/resources/pages/benefits-2013-09-16-en)): if the domain lapses, the whole site and its email stop working, even with hosting paid up. If hosting lapses, the site goes down but the domain is still yours.
 - **Reporting abuse**: content problems go to the web host; domain problems such as phishing domains go to the registrar.
 
 ## Quick test on any domain
@@ -324,7 +339,9 @@ Four lookups, four answers, one for each role.`,
     keywords: ["what is an asn", "asn lookup hosting", "ip owner lookup"],
     body: `## Autonomous systems in one paragraph
 
-The internet is a network of networks. Each independently run network, called an autonomous system, announces the IP address blocks it's responsible for to its neighbours using a routing protocol called BGP. To do that it needs a globally unique number, the ASN, issued by one of the five regional internet registries (ARIN, RIPE NCC, APNIC, LACNIC and AFRINIC). When you look up "who owns this IP", you're really asking which autonomous system announces it and which organisation that ASN is registered to.
+The internet is a network of networks. Each independently run network, called an autonomous system, announces the IP address blocks it's responsible for to its neighbours using a routing protocol called [BGP](https://www.cloudflare.com/learning/security/glossary/what-is-bgp/). To do that it needs a globally unique number, the ASN, issued by one of the five regional internet registries (ARIN, RIPE NCC, APNIC, LACNIC and AFRINIC), which receive their number pools from [IANA](https://www.iana.org/numbers). When you look up "who owns this IP", you're really asking which autonomous system announces it and which organisation that ASN is registered to.
+
+![Diagram: an IP address belongs to an IP block, the block is announced by an autonomous system (shown as AS64500), and the AS is registered to an organisation. Regional internet registries (ARIN, RIPE NCC, APNIC, LACNIC, AFRINIC) issue the blocks and ASNs.](/images/guides/what-is-an-asn-and-ip-owner.webp "From a single IP address to the organisation behind it. Values shown are reserved documentation numbers."){1500x675}
 
 ## Examples you'll see in lookups
 
@@ -354,14 +371,14 @@ Step 3 is where naive tools go wrong. The registered organisation name is often 
 
 ## When the ASN misleads
 
-- **CDNs**: a Cloudflare, Fastly or Akamai ASN only identifies the edge network.
-- **Hosts built on clouds**: SiteGround, Kinsta, WP Engine and countless SaaS products rent capacity from Google, AWS or Azure, so the ASN names the cloud.
+- **CDNs**: a Cloudflare, Fastly or Akamai ASN only identifies the edge network ([here's how to see past it](/guides/website-behind-cloudflare-find-real-host)).
+- **Hosts built on clouds**: SiteGround, Kinsta, WP Engine and countless SaaS products rent capacity from Google, AWS or Azure, so the ASN names the cloud. The [provider fingerprints](/hosts) list the headers that reveal those hosts.
 - **Resellers**: small hosting companies often rent servers from Hetzner, OVH or a data centre and sell plans under their own brand. The ASN shows the upstream provider.
 - **Anycast**: CDNs announce the same IP from many locations at once, so "server location" for those addresses is the nearest edge, not a single data centre.
 
 ## Checking an ASN yourself
 
-Any regional registry's RDAP service will show the network block and organisation for an IP, and our [IP checker](/tools/ip-checker) shows the ASN, organisation and approximate location together. For a list of everything on a given server, use [reverse IP lookup](/tools/reverse-ip-lookup).`,
+Any regional registry's RDAP service, or ICANN's [registration data lookup](https://lookup.icann.org/), will show the network block and organisation for an IP, and our [IP checker](/tools/ip-checker) shows the ASN, organisation and approximate location together. For a list of everything on a given server, use [reverse IP lookup](/tools/reverse-ip-lookup).`,
     faqs: [
       { q: "Is an ASN the same as an IP address?", a: "No. An ASN identifies a network; that network announces many IP addresses. One ASN can cover millions of IPs." },
       { q: "Can a hosting company have more than one ASN?", a: "Yes. Large providers like Amazon, Google, Akamai and GoDaddy use several ASNs for different regions or business units." },
@@ -385,6 +402,8 @@ Any regional registry's RDAP service will show the network block and organisatio
     body: `## Fastest way
 
 Paste the URL into the [CMS detector](/tools/cms-detector). It fetches the page and checks the fingerprints below. If you want to confirm the answer, or the detector says "unknown", work through the manual checks.
+
+![Decision flowchart for identifying a CMS: check for a generator meta tag, then platform URL paths such as /wp-content/ or cdn.shopify.com, then platform HTTP headers, then platform DNS records. If none match, the site is probably a custom or headless build.](/images/guides/how-to-tell-what-cms-a-website-uses.webp "Work down the checks until one matches."){1500x900}
 
 ## 1. The generator meta tag
 
@@ -411,13 +430,13 @@ WordPress, Joomla, Drupal, Ghost, Hugo, Wix and many site builders add this tag 
 
 ## 3. HTTP headers
 
-The [HTTP header checker](/tools/http-headers) often answers the question outright: \`x-powered-by: WP Engine\`, \`powered-by: Shopify\`, \`server: Pepyaka\` (Wix), \`server: Squarespace\`, \`x-drupal-cache\`, or a \`link: <.../wp-json/>; rel="https://api.w.org/"\` header on WordPress sites.
+The [HTTP header checker](/tools/http-headers) often answers the question outright (and the same headers help with [finding the host](/guides/how-to-find-where-a-website-is-hosted)): \`x-powered-by: WP Engine\`, \`powered-by: Shopify\`, \`server: Pepyaka\` (Wix), \`server: Squarespace\`, \`x-drupal-cache\`, or a \`link: <.../wp-json/>; rel="https://api.w.org/"\` header on WordPress sites.
 
 ## 4. Platform-specific URLs
 
 Try adding these to the domain:
 
-- \`/wp-login.php\` or \`/wp-json/\`: WordPress answers both.
+- \`/wp-login.php\` or \`/wp-json/\`: WordPress answers both (\`/wp-json/\` is the [WordPress REST API](https://developer.wordpress.org/rest-api/)).
 - \`/admin\`: on a Shopify store this redirects to a Shopify login.
 - \`/ghost/\`: the Ghost admin login.
 - \`/user/login\`: common on Drupal.
@@ -426,15 +445,15 @@ Only request public pages, never try to log in, and don't run automated scans ag
 
 ## 5. Cookies and scripts
 
-Browser developer tools (F12 → Application → Cookies) show cookies like \`wordpress_test_cookie\`, \`_shopify_y\` or \`XSRF-TOKEN\` (Laravel). The Network tab shows which platform's scripts load.
+[Browser developer tools](https://developer.chrome.com/docs/devtools/) (F12 → Application → Cookies) show cookies like \`wordpress_test_cookie\`, \`_shopify_y\` or \`XSRF-TOKEN\` (Laravel). The Network tab shows which platform's scripts load.
 
 ## 6. DNS and hosting
 
-The platform often is the host. A \`shops.myshopify.com\` CNAME, \`wixdns.net\` nameservers or Squarespace's A records settle it. Check with the [DNS lookup](/tools/dns-lookup) or our [provider fingerprints](/hosts).
+The platform often is the host. A \`shops.myshopify.com\` CNAME, \`wixdns.net\` nameservers or Squarespace's A records settle it. Check with the [DNS lookup](/tools/dns-lookup) or the fingerprint pages for [Shopify](/hosts/shopify), [Wix](/hosts/wix) and [Squarespace](/hosts/squarespace).
 
 ## When there's no CMS
 
-A growing number of sites are built with JavaScript frameworks (Next.js, Nuxt, Astro, SvelteKit) and pull content from a headless CMS like Contentful, Sanity or Strapi over an API. In that case the page won't show a traditional CMS. Look for API calls to the headless CMS's domain in the Network tab instead.
+According to [W3Techs](https://w3techs.com/technologies/overview/content_management), WordPress still powers the largest share of sites with a known CMS, but a growing number of sites are built with JavaScript frameworks (Next.js, Nuxt, Astro, SvelteKit) and pull content from a headless CMS like Contentful, Sanity or Strapi over an API. In that case the page won't show a traditional CMS. Look for API calls to the headless CMS's domain in the Network tab instead.
 
 ## WordPress: finding the theme and plugins
 
@@ -469,14 +488,16 @@ For WordPress, the theme folder appears in stylesheet URLs: \`/wp-content/themes
 | MX | Which servers accept email for this domain? | \`10 mx1.example-mail.com\` |
 | TXT | Free-form text, used for verification and email security | \`v=spf1 include:_spf.google.com ~all\` |
 | NS | Which servers are authoritative for this domain's DNS? | \`ada.ns.cloudflare.com\` |
-| CAA | Which certificate authorities may issue SSL for this domain? | \`0 issue "letsencrypt.org"\` |
+| CAA | Which certificate authorities may issue SSL for this domain? ([RFC 8659](https://www.rfc-editor.org/rfc/rfc8659)) | \`0 issue "letsencrypt.org"\` |
 | SOA | Administrative info for the zone | primary NS, serial, timers |
 
 Run any domain through our [DNS lookup](/tools/dns-lookup) to see these live.
 
+![Diagram of DNS resolution: the browser asks a recursive resolver; the resolver asks the root servers, then the .com TLD servers, then the domain's authoritative nameserver, which returns the A record (203.0.113.10); the answer goes back to the browser.](/images/guides/dns-records-explained.webp "How a resolver walks from the root to the authoritative nameserver."){1500x750}
+
 ## A and AAAA: where the website is
 
-These are what a browser uses to connect. Look up the A record's IP with the [IP checker](/tools/ip-checker) and you have the network owner, which is the core of a [hosting lookup](/guides/how-to-find-where-a-website-is-hosted).
+These are what a browser uses to connect. Look up the A record's IP with the [IP checker](/tools/ip-checker) and you have the network owner ([what an ASN is](/guides/what-is-an-asn-and-ip-owner)), which is the core of a [hosting lookup](/guides/how-to-find-where-a-website-is-hosted).
 
 ## CNAME: the platform giveaway
 
@@ -490,18 +511,18 @@ MX records have a priority number (lower is tried first) and a mail server name.
 
 TXT records hold several kinds of value:
 
-- **SPF** (\`v=spf1 ...\`) lists who may send mail for the domain. Its \`include:\` entries often name the web host, the email provider and marketing tools.
-- **DMARC** lives at \`_dmarc.example.com\` (\`v=DMARC1; p=...\`) and tells receivers what to do with mail that fails checks.
+- **SPF** (\`v=spf1 ...\`, defined in [RFC 7208](https://www.rfc-editor.org/rfc/rfc7208)) lists who may send mail for the domain. Its \`include:\` entries often name the web host, the email provider and marketing tools.
+- **[DMARC](https://dmarc.org/overview/)** lives at \`_dmarc.example.com\` (\`v=DMARC1; p=...\`) and tells receivers what to do with mail that fails checks.
 - **DKIM** keys live at \`<selector>._domainkey.example.com\`.
 - **Site verification** tokens for Google Search Console, Microsoft and others show which services the owner uses.
 
 ## NS: who controls the DNS
 
-Nameservers decide who can change all the records above. They're set at the registrar. If they point to Cloudflare, every other record is edited in Cloudflare; if they're the registrar's defaults, records are edited at the registrar.
+Nameservers decide who can change all the records above, and they're often not the web host (see [registrar vs host vs DNS provider](/guides/domain-registrar-vs-web-host-vs-dns-provider)). They're set at the registrar. If they point to Cloudflare, every other record is edited in Cloudflare; if they're the registrar's defaults, records are edited at the registrar.
 
 ## TTL and propagation
 
-Every record has a TTL (time to live) in seconds: how long resolvers may cache it. When you change a record, people whose resolver cached the old value keep seeing it until the TTL runs out. That delay is "DNS propagation". Before a planned move, lower the TTL to 300 seconds a day ahead, then raise it again afterwards. The [migration guide](/guides/how-to-move-a-website-to-a-new-host) uses exactly this trick.`,
+Every record has a TTL (time to live) in seconds: how long resolvers may cache it. When you change a record, people whose resolver (your ISP's, or a public one like [Google Public DNS](https://developers.google.com/speed/public-dns)) cached the old value keep seeing it until the TTL runs out. That delay is "DNS propagation". Before a planned move, lower the TTL to 300 seconds a day ahead, then raise it again afterwards. The [migration guide](/guides/how-to-move-a-website-to-a-new-host) uses exactly this trick.`,
     faqs: [
       { q: "What's the difference between an A record and a CNAME?", a: "An A record points a name directly to an IP address. A CNAME points a name to another name, which is then resolved to an IP." },
       { q: "How long does DNS propagation take?", a: "As long as the old record's TTL, in practice. With a 300-second TTL, most users see a change within minutes; with a 24-hour TTL it can take a day." },
@@ -524,13 +545,15 @@ Every record has a TTL (time to live) in seconds: how long resolvers may cache i
     keywords: ["move website to new host", "website migration checklist", "change web hosting"],
     body: `## Before you start: take inventory
 
-Run the domain through our tools and write down the current setup:
+Run the domain through our tools and write down the current setup (if you don't know who your host is, start with [where is my website hosted?](/guides/find-who-hosts-your-own-website)):
 
 1. [Host checker](/): the current host and IP.
 2. [DNS lookup](/tools/dns-lookup): every A, AAAA, CNAME, MX and TXT record. Screenshot or copy them all.
 3. [WHOIS](/tools/whois-lookup): the registrar, the nameservers and the domain expiry date.
 4. [SSL checker](/tools/ssl-checker): who issued the certificate and when it expires.
 5. [CMS detector](/tools/cms-detector): the platform, which decides the migration method.
+
+![Six-step migration timeline: lower the DNS TTL a day before, back up files, database and email, copy the site and test it through the hosts file, switch the DNS A or CNAME records, issue SSL on the new host, then wait a week before cancelling the old plan.](/images/guides/how-to-move-a-website-to-a-new-host.webp "The order matters: DNS changes only after the new server has been tested."){1500x588}
 
 ## Step 1: lower the TTL (a day ahead)
 
@@ -554,9 +577,9 @@ Create the site on the new host, upload the files and import the database. For W
 Preview the site on the new server without changing public DNS:
 
 - Use the host's temporary URL or preview domain, or
-- Edit your computer's **hosts file** to point the domain at the new IP: \`203.0.113.10 example.com www.example.com\` (\`/etc/hosts\` on Mac/Linux, \`C:\\Windows\\System32\\drivers\\etc\\hosts\` on Windows).
+- Edit your computer's **[hosts file](https://en.wikipedia.org/wiki/Hosts_%28file%29)** to point the domain at the new IP: \`203.0.113.10 example.com www.example.com\` (\`/etc/hosts\` on Mac/Linux, \`C:\\Windows\\System32\\drivers\\etc\\hosts\` on Windows).
 
-Click through key pages, forms, checkout and logins. Check the PHP version and that file permissions match.
+Click through key pages, forms, checkout and logins. Check that the PHP version meets [WordPress's current requirements](https://wordpress.org/about/requirements/) (if you use WordPress) and that file permissions match.
 
 ## Step 5: plan email separately
 
@@ -564,11 +587,11 @@ If your mailboxes live on the old host, moving the website doesn't have to move 
 
 ## Step 6: switch DNS
 
-Update the A (and AAAA, if any) records, or the CNAME, to the new server. If you're changing nameservers instead, recreate every record at the new DNS provider first. Missing TXT and MX records are the classic way email silently breaks.
+Update the A (and AAAA, if any) records, or the CNAME, to the new server. Google's guidance on [changing hosting](https://developers.google.com/search/docs/crawling-indexing/site-move-no-url-changes) confirms that a host move without URL changes doesn't need any special handling in Search Console. If you're changing nameservers instead, recreate every record at the new DNS provider first. Missing TXT and MX records are the classic way email silently breaks.
 
 ## Step 7: SSL and verification
 
-Issue the certificate on the new host (most do it automatically with Let's Encrypt once DNS points there). Then verify:
+Issue the certificate on the new host (most do it automatically with [Let's Encrypt](https://letsencrypt.org/how-it-works/) once DNS points there). Then verify:
 
 - [DNS lookup](/tools/dns-lookup) shows the new IP.
 - [Host checker](/) shows the new provider.
@@ -602,11 +625,13 @@ Keep the old hosting running for at least a week. Check the old server's access 
 
 1. A visitor types \`example.com\`.
 2. Their device asks DNS for the domain's IP address. Your DNS records answer with your server's IP. (See [DNS records explained](/guides/dns-records-explained).)
-3. The browser connects to that IP over HTTPS, which needs a valid SSL certificate on the server.
-4. The web server software (Apache, Nginx or LiteSpeed) receives the request. For a static site it returns a file; for WordPress it runs PHP, which queries a MySQL/MariaDB database to build the page.
-5. The HTML, CSS, JavaScript and images travel back to the browser, often via a CDN that caches copies near the visitor.
+3. The browser connects to that IP over HTTPS, which needs a valid SSL certificate on the server (check any site's with the [SSL checker](/tools/ssl-checker)).
+4. The web server software ([Apache](https://httpd.apache.org/), [Nginx](https://nginx.org/) or LiteSpeed) receives the request. For a static site it returns a file; for WordPress it runs [PHP](https://www.php.net/), which queries a MySQL/MariaDB database to build the page.
+5. The HTML, CSS, JavaScript and images travel back to the browser, often via a [CDN](https://www.cloudflare.com/learning/cdn/what-is-a-cdn/) that caches copies near the visitor.
 
 Hosting is everything from step 3 onwards: the hardware, the network, the server software and someone keeping it all running.
+
+![Diagram of a website visit: the visitor's device asks DNS for the IP address, sends the request (optionally through a CDN that serves cached copies), and the web host's server answers using its web server software, application code and database.](/images/guides/what-is-web-hosting.webp "Hosting is the right-hand side of this picture."){1500x650}
 
 ## What you're paying for
 
@@ -673,6 +698,8 @@ Curious what a site you admire runs on? Our [host checker](/) shows its hosting 
 
 Prices vary a lot by provider and promotion. Treat these as ranges, and always check the renewal price, not just the first-term price.
 
+![Side-by-side diagram: shared hosting puts many sites on one server with shared CPU; a VPS splits a server into virtual machines with guaranteed resources; cloud hosting uses a load balancer in front of several servers and a managed database.](/images/guides/shared-vs-vps-vs-cloud-hosting.webp "Who shares the hardware is the real difference between the three."){1500x675}
+
 ## Shared hosting
 
 Your site runs on a server alongside many others, managed through a control panel such as cPanel or hPanel. The host handles updates and security. The catch is that you share CPU, memory and disk I/O: if a neighbour gets a traffic spike or runs heavy code, your site can slow down. Hosts enforce per-account limits, which is the usual reason for "resource limit reached" errors.
@@ -681,15 +708,15 @@ You can often spot shared hosting from outside: a [reverse IP lookup](/tools/rev
 
 ## VPS hosting
 
-A virtual private server is a virtual machine with its own guaranteed resources and root access. You choose the OS, web server, PHP version and caching. With that freedom comes responsibility: unless you buy a managed VPS, security patches, backups and firewall rules are yours to handle. Panels like Cloudways, RunCloud or Ploi can take much of that work off your hands on top of providers like DigitalOcean, Vultr or Hetzner.
+A virtual private server is a virtual machine with its own guaranteed resources and root access. You choose the OS, web server, PHP version and caching. With that freedom comes responsibility: unless you buy a managed VPS, security patches, backups and firewall rules are yours to handle. Panels like Cloudways, RunCloud or Ploi can take much of that work off your hands on top of providers like [DigitalOcean](/hosts/digitalocean), [Vultr](/hosts/vultr) or [Hetzner](/hosts/hetzner).
 
 ## Cloud hosting
 
-"Cloud" covers platforms like AWS, Google Cloud and Azure, where you assemble servers, load balancers, databases and storage and pay for what you use. It's the most flexible option and can scale furthest, but costs are harder to predict and the setup takes real skill. Many "cloud hosting" plans from consumer hosts are actually managed VPS or shared plans running on cloud hardware.
+"Cloud" (see [NIST's definition of cloud computing](https://csrc.nist.gov/pubs/sp/800/145/final)) covers platforms like [AWS](/hosts/amazon-web-services), [Google Cloud](/hosts/google-cloud) and [Azure](/hosts/microsoft-azure), where you assemble servers, load balancers, databases and storage and pay for what you use. It's the most flexible option and can scale furthest, but costs are harder to predict and the setup takes real skill. Many "cloud hosting" plans from consumer hosts are actually managed VPS or shared plans running on cloud hardware.
 
 ## Managed hosting
 
-Managed WordPress hosts (Kinsta, WP Engine, SiteGround and others) and app platforms (Vercel, Netlify, Render) sit in the middle: the provider runs and tunes the infrastructure and you deploy your site. You pay more for less control and less work.
+Managed WordPress hosts ([Kinsta](/hosts/kinsta), [WP Engine](/hosts/wp-engine), [SiteGround](/hosts/siteground) and others) and app platforms ([Vercel](/hosts/vercel), [Netlify](/hosts/netlify), Render) sit in the middle: the provider runs and tunes the infrastructure and you deploy your site. You pay more for less control and less work.
 
 ## Signs you've outgrown your plan
 
@@ -698,7 +725,7 @@ Managed WordPress hosts (Kinsta, WP Engine, SiteGround and others) and app platf
 - You need software the host won't install (Node.js, Redis, a specific PHP extension).
 - Backups or restores are slow or unreliable.
 
-Before upgrading, check the basics: a caching plugin, optimised images and a CDN often fix speed problems on shared hosting without changing plans.
+Before upgrading (or [moving to a new host](/guides/how-to-move-a-website-to-a-new-host)), check the basics: a caching plugin, optimised images and a [CDN](https://www.cloudflare.com/learning/cdn/what-is-a-cdn/) often fix speed problems on shared hosting without changing plans.
 
 ## Which should you choose?
 
@@ -730,9 +757,11 @@ Before upgrading, check the basics: a caching plugin, optimised images and a CDN
     body: `## First, decide what you're building
 
 - **A store**: consider a hosted platform (Shopify, Wix, Squarespace) before regular hosting. Checkout, payments and security are handled for you.
-- **A blog or business site on WordPress**: shared or managed WordPress hosting.
-- **A static site or portfolio you build yourself**: free tiers on GitHub Pages, Netlify, Vercel or Cloudflare Pages are often enough.
-- **An app with a custom backend**: a VPS or platform-as-a-service.
+- **A blog or business site on WordPress**: shared or managed WordPress hosting (check the host meets [WordPress's requirements](https://wordpress.org/about/requirements/)).
+- **A static site or portfolio you build yourself**: free tiers on [GitHub Pages](/hosts/github-pages), [Netlify](/hosts/netlify), [Vercel](/hosts/vercel) or Cloudflare Pages are often enough.
+- **An app with a custom backend**: a VPS or platform-as-a-service ([how those compare](/guides/shared-vs-vps-vs-cloud-hosting)).
+
+![Decision tree for choosing first-time hosting: an online store suits a hosted store platform; a WordPress site suits shared or managed WordPress hosting; a static site suits GitHub Pages, Netlify or Vercel; a custom app suits a VPS or app platform.](/images/guides/best-web-hosting-for-beginners.webp "Start from what you're building, then compare plans with the checklist."){1500x700}
 
 ## The checklist
 
@@ -743,7 +772,7 @@ Intro prices often require paying several years upfront, and renewals can cost t
 Look for automatic daily backups with one-click restore, and check how many days are kept. Keep your own copy too.
 
 ### 3. Free SSL and HTTPS by default
-Every reputable host now includes free Let's Encrypt certificates with automatic renewal. Don't pay extra for basic SSL.
+Every reputable host now includes free [Let's Encrypt](https://letsencrypt.org/) certificates with automatic renewal. Don't pay extra for basic SSL.
 
 ### 4. Server location near your visitors
 If your audience is in India, a Mumbai or Singapore data centre beats a US one. Many hosts let you choose. Use our [IP checker](/tools/ip-checker) to see where competitors' sites are hosted.
@@ -758,7 +787,7 @@ Live chat or ticket support that's available in your time zone. Test it before b
 A clear panel (cPanel, hPanel, Plesk or the host's own) and a staging site for testing updates make life much easier.
 
 ### 8. Easy exit
-Check that you can download full backups and that your domain isn't locked into the host. Ideally, register the domain separately so you're never stuck.
+Check that you can download full backups and that your domain isn't locked into the host ([why the registrar and host should be separate](/guides/domain-registrar-vs-web-host-vs-dns-provider)). Ideally, register the domain separately so you're never stuck.
 
 ## Red flags
 

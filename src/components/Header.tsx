@@ -1,66 +1,55 @@
-import { Globe, Menu, ChevronDown } from "lucide-react";
+import { Globe, Menu } from "lucide-react";
 import { useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useState } from "react";
-import { TOOL_ROUTES } from "@/lib/seo/keywordMap";
 
-const toolLinks = TOOL_ROUTES.map((r) => ({ label: r.h1.split(" — ")[0], href: r.path }));
-
-const NAV = [
-  { label: "Blog", href: "/guides", match: "/guides" },
-  { label: "Hosting providers", href: "/hosts", match: "/hosts" },
-  { label: "About", href: "/about", match: "/about" },
-  { label: "Contact", href: "/contact", match: "/contact" },
+// Every tool is visible in the header (second row), not hidden in a dropdown.
+const TOOLS = [
+  { label: "Host checker", href: "/" },
+  { label: "DNS lookup", href: "/tools/dns-lookup" },
+  { label: "WHOIS", href: "/tools/whois-lookup" },
+  { label: "IP checker", href: "/tools/ip-checker" },
+  { label: "Reverse IP", href: "/tools/reverse-ip-lookup" },
+  { label: "SSL checker", href: "/tools/ssl-checker" },
+  { label: "HTTP headers", href: "/tools/http-headers" },
+  { label: "CMS detector", href: "/tools/cms-detector" },
+  { label: "Down checker", href: "/tools/website-down-checker" },
+  { label: "Port checker", href: "/tools/port-checker" },
+  { label: "Compare", href: "/tools/domain-compare" },
 ];
 
-const linkBase = "px-3 py-2 rounded-md text-sm font-medium transition-colors";
-const linkIdle = "text-muted-foreground hover:text-foreground hover:bg-muted";
-const linkActive = "text-foreground bg-muted";
+const NAV = [
+  { label: "All tools", href: "/tools" },
+  { label: "Blog", href: "/guides" },
+  { label: "Hosting providers", href: "/hosts" },
+];
 
 export function Header() {
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
-  const isActive = (match: string) => pathname === match || pathname.startsWith(`${match}/`);
-  const toolsActive = pathname.startsWith("/tools");
+  const isActive = (href: string) =>
+    href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 
   return (
     <header className="sticky top-0 z-50 border-b bg-card/95 backdrop-blur">
       <div className="container max-w-6xl mx-auto flex h-14 items-center justify-between px-4">
         <a href="/" className="flex items-center gap-2 font-display font-bold text-lg text-foreground">
           <span className="flex h-7 w-7 items-center justify-center rounded-md bg-primary">
-            <Globe className="h-4 w-4 text-primary-foreground" />
+            <Globe className="h-4 w-4 text-primary-foreground" aria-hidden="true" />
           </span>
           Site Host Finder
         </a>
 
         <nav aria-label="Main" className="hidden md:flex items-center gap-1">
-          <DropdownMenu>
-            <DropdownMenuTrigger className={`${linkBase} ${toolsActive ? linkActive : linkIdle} flex items-center gap-1 outline-none`}>
-              Tools <ChevronDown className="h-3 w-3" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-64 max-h-[70vh] overflow-y-auto">
-              <DropdownMenuItem asChild>
-                <a href="/" className="font-medium">Host checker</a>
-              </DropdownMenuItem>
-              {toolLinks.map((link) => (
-                <DropdownMenuItem key={link.href} asChild>
-                  <a href={link.href}>{link.label}</a>
-                </DropdownMenuItem>
-              ))}
-              <DropdownMenuSeparator />
-              <DropdownMenuItem asChild>
-                <a href="/tools" className="font-medium text-primary">All tools</a>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
           {NAV.map((n) => (
             <a
               key={n.href}
               href={n.href}
-              aria-current={isActive(n.match) ? "page" : undefined}
-              className={`${linkBase} ${isActive(n.match) ? linkActive : linkIdle}`}
+              aria-current={isActive(n.href) ? "page" : undefined}
+              className={`px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                isActive(n.href) ? "text-foreground bg-muted" : "text-muted-foreground hover:text-foreground hover:bg-muted"
+              }`}
             >
               {n.label}
             </a>
@@ -83,15 +72,32 @@ export function Header() {
                 </a>
               ))}
               <p className="mt-5 mb-1 px-3 text-sm font-semibold text-muted-foreground">Tools</p>
-              <a href="/" onClick={() => setOpen(false)} className="px-3 py-2 rounded-md text-sm text-foreground hover:bg-muted">Host checker</a>
-              {toolLinks.map((link) => (
-                <a key={link.href} href={link.href} onClick={() => setOpen(false)} className="px-3 py-2 rounded-md text-sm text-foreground hover:bg-muted">{link.label}</a>
+              {TOOLS.map((t) => (
+                <a key={t.href} href={t.href} onClick={() => setOpen(false)} className="px-3 py-2 rounded-md text-sm text-foreground hover:bg-muted">{t.label}</a>
               ))}
-              <a href="/tools" onClick={() => setOpen(false)} className="px-3 py-2 rounded-md text-sm font-medium text-primary hover:bg-muted">All tools</a>
             </nav>
           </SheetContent>
         </Sheet>
       </div>
+
+      {/* Tool bar: all tools one click away. Scrolls sideways on small screens. */}
+      <nav aria-label="Tools" className="border-t bg-background/60">
+        <ul className="container max-w-6xl mx-auto flex gap-1 overflow-x-auto px-4 py-1.5 text-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {TOOLS.map((t) => (
+            <li key={t.href} className="shrink-0">
+              <a
+                href={t.href}
+                aria-current={isActive(t.href) ? "page" : undefined}
+                className={`block whitespace-nowrap rounded-md px-2.5 py-1 transition-colors ${
+                  isActive(t.href) ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                }`}
+              >
+                {t.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
     </header>
   );
 }

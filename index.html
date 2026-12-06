@@ -37,31 +37,33 @@
     <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
     <meta name="theme-color" content="#0f172a" />
 
-    <!-- Hard-hide the prerendered SEO block so it never flashes for human users
-         (Googlebot/ChatGPT/Perplexity still parse the HTML before CSS applies). -->
-    <style>
-      #seo-prerender { display: none !important; }
-    </style>
-
-    <!-- AdSense -->
-    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9275267797924945" crossorigin="anonymous"></script>
-
-    <!-- AdSense Auto Ads -->
-    <script>
-      (adsbygoogle = window.adsbygoogle || []).push({
-        google_ad_client: "ca-pub-9275267797924945",
-        enable_page_level_ads: true
-      });
-    </script>
-
-    <!-- Google Analytics 4 -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
+    <!-- Consent: Google Consent Mode v2 defaults, set before any Google tag loads.
+         EEA/UK/Swiss visitors default to "denied" and see Google's certified CMP
+         (AdSense > Privacy & messaging > European regulations message).
+         Everyone else sees our cookie banner (src/components/CookieConsent.tsx). -->
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-      gtag('config', 'G-XXXXXXXXXX');
+      var EEA = ["AT","BE","BG","HR","CY","CZ","DK","EE","FI","FR","DE","GR","HU","IE","IT","LV","LT","LU","MT","NL","PL","PT","RO","SK","SI","ES","SE","IS","LI","NO","GB","CH"];
+      gtag('consent', 'default', { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'denied', region: EEA, wait_for_update: 500 });
+      gtag('consent', 'default', { ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted', analytics_storage: 'granted', wait_for_update: 500 });
+      (function () {
+        var c = null;
+        try { c = JSON.parse(localStorage.getItem('shf-consent-v1') || 'null'); } catch (e) {}
+        if (c) {
+          gtag('consent', 'update', {
+            ad_storage: c.ads ? 'granted' : 'denied',
+            ad_user_data: c.ads ? 'granted' : 'denied',
+            ad_personalization: c.ads ? 'granted' : 'denied',
+            analytics_storage: c.analytics ? 'granted' : 'denied'
+          });
+          if (!c.ads) { (window.adsbygoogle = window.adsbygoogle || []).requestNonPersonalizedAds = 1; }
+        }
+      })();
     </script>
+
+    <!-- AdSense (Auto ads). Loads Google's Privacy & messaging CMP where configured. -->
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9275267797924945" crossorigin="anonymous"></script>
 
     <!-- JSON-LD: WebApplication -->
     <script type="application/ld+json">

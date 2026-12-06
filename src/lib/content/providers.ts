@@ -607,11 +607,11 @@ ${asnRows}
 | HTTP headers | ${cell(p.headers.map(fmtHeader))} |
 | IPs and hostnames | ${cell(p.addresses)} |
 
-> These are the patterns our [host checker](/) and [HTTP header checker](/tools/http-headers) look for. Providers change their infrastructure over time, so treat one signal as a hint and two or more as confirmation.
+> These are the patterns our [host checker](/) and [HTTP header checker](/tools/http-headers) look for. ASNs are explained in [what is an ASN?](/guides/what-is-an-asn-and-ip-owner), and the official reference for this provider is [${p.official.label}](${p.official.href}). Providers change their infrastructure over time, so treat one signal as a hint and two or more as confirmation.
 
 ## What a ${p.name} result means
 
-${p.meaning}
+${p.meaning} For background, read [${KIND_GUIDE[p.kind].label.toLowerCase()}](${KIND_GUIDE[p.kind].href}).
 
 ## How to confirm it
 
@@ -624,6 +624,17 @@ ${p.confirm}
 `;
 }
 
+/** The guide that best explains each kind of result, linked from provider pages. */
+const KIND_GUIDE: Record<ProviderKind, { label: string; href: string }> = {
+  "CDN / reverse proxy": { label: "Find the real host behind a CDN", href: "/guides/website-behind-cloudflare-find-real-host" },
+  "Cloud platform": { label: "Shared vs VPS vs cloud hosting", href: "/guides/shared-vs-vps-vs-cloud-hosting" },
+  "VPS / cloud servers": { label: "Shared vs VPS vs cloud hosting", href: "/guides/shared-vs-vps-vs-cloud-hosting" },
+  "Shared / managed hosting": { label: "Where is my website hosted?", href: "/guides/find-who-hosts-your-own-website" },
+  "Managed WordPress": { label: "What CMS is this site using?", href: "/guides/how-to-tell-what-cms-a-website-uses" },
+  "Frontend / static hosting": { label: "DNS records explained", href: "/guides/dns-records-explained" },
+  "Website builder / ecommerce": { label: "What CMS is this site using?", href: "/guides/how-to-tell-what-cms-a-website-uses" },
+};
+
 export const PROVIDER_ROUTES: RouteContent[] = PROVIDERS.map((p) => ({
   path: `/hosts/${p.slug}`,
   title: `${p.name}: How to Tell a Site Is Hosted There`.slice(0, 70),
@@ -635,10 +646,12 @@ export const PROVIDER_ROUTES: RouteContent[] = PROVIDERS.map((p) => ({
   sections: [],
   faqs: p.faqs,
   related: [
-    { label: "All hosting provider fingerprints", href: "/hosts" },
+    ...PROVIDERS.filter((o) => o.kind === p.kind && o.slug !== p.slug)
+      .slice(0, 3)
+      .map((o) => ({ label: `${o.name} fingerprints`, href: `/hosts/${o.slug}` })),
+    KIND_GUIDE[p.kind],
     { label: "How to find where a website is hosted", href: "/guides/how-to-find-where-a-website-is-hosted" },
-    { label: "Why a host checker says Cloudflare", href: "/guides/website-behind-cloudflare-find-real-host" },
-    { label: "Host checker", href: "/" },
+    { label: "All hosting provider fingerprints", href: "/hosts" },
   ],
   outbound: [{ label: p.official.label, href: p.official.href, rel: "noopener noreferrer" }],
   category: "guide",
