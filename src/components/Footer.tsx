@@ -65,7 +65,7 @@ export function Footer() {
               Free tools to find who hosts a website, read its DNS and check its certificate, with guides that explain the results.
             </p>
             <p className="mt-4 text-sm text-muted-foreground">
-              <a href="mailto:contact@sitehostfinder.online" className="text-foreground hover:text-primary">contact@sitehostfinder.online</a>
+              <a href="mailto:contact@sitehostfinder.online" className="text-foreground underline underline-offset-2 hover:text-primary">contact@sitehostfinder.online</a>
             </p>
           </div>
 
@@ -88,7 +88,7 @@ export function Footer() {
         <div className="mt-10 flex flex-col gap-2 border-t pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <p>
             © {new Date().getFullYear()} Site Host Finder. Built and maintained by{" "}
-            <a href="/about" className="text-foreground hover:text-primary">Mudit Agarwal</a>.
+            <a href="/about" className="text-foreground underline underline-offset-2 hover:text-primary">Mudit Agarwal</a>.
           </p>
           <p className="flex flex-wrap gap-x-3 gap-y-1">
             <span>Some links to hosting providers are affiliate links. <a href="/disclaimer" className="underline hover:text-primary">Disclosure</a></span>

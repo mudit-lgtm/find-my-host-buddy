@@ -133,7 +133,7 @@ const Index = () => {
                     <div className="min-w-0">
                       <p className="text-xs text-muted-foreground">{t.step}</p>
                       <p className={`font-mono text-[0.95rem] text-foreground break-all ${i === TRACE.length - 1 ? "font-semibold" : ""}`}>{t.value}</p>
-                      <p className="text-xs text-muted-foreground/80">{t.note}</p>
+                      <p className="text-xs text-muted-foreground">{t.note}</p>
                     </div>
                   </li>
                 ))}
@@ -283,7 +283,7 @@ const Index = () => {
         <section className="container mx-auto max-w-3xl px-4 pb-14">
           <div className="rounded-lg border bg-card p-5 text-sm leading-relaxed text-muted-foreground">
             Site Host Finder is built and maintained by{" "}
-            <a href={AUTHOR.url} className="font-medium text-foreground hover:text-primary">{AUTHOR.name}</a>. Every lookup
+            <a href={AUTHOR.url} className="font-medium text-foreground underline underline-offset-2 hover:text-primary">{AUTHOR.name}</a>. Every lookup
             uses live, public data (DNS, IP registration and the site's own response), and the{" "}
             <a href="/guides" className="text-primary hover:underline">blog</a> explains how to read it. Found a wrong result?{" "}
             <a href="mailto:contact@sitehostfinder.online" className="text-primary hover:underline">Tell us</a>.
