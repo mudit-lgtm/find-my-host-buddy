@@ -31,118 +31,151 @@ function esc(s: string) {
 //   home          → WebApplication + Organization + WebSite (no SearchAction)
 //   tool pages    → WebApplication + BreadcrumbList (Home > page) + FAQPage (visible FAQs)
 //   guides/policy → WebPage only (no fabricated dates)
+// ---------- Structured data ----------
+// One JSON-LD @graph per page. Site-wide entities (Organization, WebSite,
+// Person) have stable @ids so every page can reference them.
+const ORG_ID = `${BASE_URL}/#organization`;
+const SITE_ID = `${BASE_URL}/#website`;
+const PERSON_ID = `${BASE_URL}/about#person`;
+
+const ORGANIZATION = {
+  "@type": "Organization",
+  "@id": ORG_ID,
+  name: "Site Host Finder",
+  url: `${BASE_URL}/`,
+  logo: { "@type": "ImageObject", url: `${BASE_URL}/favicon.svg` },
+  email: "contact@sitehostfinder.online",
+  founder: { "@id": PERSON_ID },
+  contactPoint: { "@type": "ContactPoint", contactType: "customer support", email: "contact@sitehostfinder.online", availableLanguage: "English" },
+};
+const WEBSITE = {
+  "@type": "WebSite",
+  "@id": SITE_ID,
+  name: "Site Host Finder",
+  url: `${BASE_URL}/`,
+  inLanguage: "en",
+  publisher: { "@id": ORG_ID },
+};
+const PERSON = {
+  "@type": "Person",
+  "@id": PERSON_ID,
+  name: AUTHOR.name,
+  url: `${BASE_URL}${AUTHOR.url}`,
+  jobTitle: "Founder and developer",
+  worksFor: { "@id": ORG_ID },
+  sameAs: [AUTHOR.github],
+};
+
+const HUBS: Record<string, { name: string; prefix: string }> = {
+  "/tools": { name: "Tools", prefix: "/tools/" },
+  "/guides": { name: "Blog", prefix: "/guides/" },
+  "/hosts": { name: "Hosting providers", prefix: "/hosts/" },
+};
+
+function crumbs(url: string, trail: { name: string; path: string }[]) {
+  return {
+    "@type": "BreadcrumbList",
+    "@id": `${url}#breadcrumb`,
+    itemListElement: [{ name: "Home", path: "/" }, ...trail].map((c, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      name: c.name,
+      item: `${BASE_URL}${c.path === "/" ? "/" : c.path}`,
+    })),
+  };
+}
+
+function faqPage(route: RouteContent, url: string) {
+  return {
+    "@type": "FAQPage",
+    "@id": `${url}#faq`,
+    mainEntity: route.faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+  };
+}
+
 function buildSchemas(route: RouteContent, url: string): string {
-  const blocks: unknown[] = [];
-
-  if (route.category === "home" || route.category === "tool") {
-    // WebPage, not WebApplication: Google's Software App rich result requires
-    // ratings/reviews we don't have, and would flag the markup as invalid.
-    blocks.push({
-      "@context": "https://schema.org",
-      "@type": "WebPage",
-      name: route.h1,
-      url,
-      description: route.description,
-      inLanguage: "en",
-      isPartOf: { "@type": "WebSite", name: "Site Host Finder", url: `${BASE_URL}/` },
-    });
-  }
-
-  if (route.category === "tool") {
-    blocks.push({
-      "@context": "https://schema.org",
-      "@type": "BreadcrumbList",
-      itemListElement: [
-        { "@type": "ListItem", position: 1, name: "Home", item: `${BASE_URL}/` },
-        { "@type": "ListItem", position: 2, name: "Tools", item: `${BASE_URL}/tools` },
-        { "@type": "ListItem", position: 3, name: route.h1, item: url },
-      ],
-    });
-    // FAQPage only when the same questions are visible on the page (they are:
-    // ToolPage renders route.faqs as <details> elements).
-    if (route.faqs.length) {
-      blocks.push({
-        "@context": "https://schema.org",
-        "@type": "FAQPage",
-        mainEntity: route.faqs.map((f) => ({
-          "@type": "Question",
-          name: f.q,
-          acceptedAnswer: { "@type": "Answer", text: f.a },
-        })),
-      });
-    }
-  }
-
-  if (route.category === "home" && route.faqs.length) {
-    // Same questions as the visible <details> FAQ on the homepage (FAQSection).
-    blocks.push({
-      "@context": "https://schema.org",
-      "@type": "FAQPage",
-      mainEntity: route.faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
-    });
-  }
+  const graph: Record<string, unknown>[] = [WEBSITE, ORGANIZATION, PERSON];
+  const page = (type: string, extra: Record<string, unknown> = {}) => ({
+    "@type": type,
+    "@id": `${url}#webpage`,
+    url,
+    name: route.title,
+    description: route.description,
+    inLanguage: "en",
+    isPartOf: { "@id": SITE_ID },
+    ...(route.dateModified ? { dateModified: route.dateModified } : {}),
+    ...extra,
+  });
 
   if (route.category === "home") {
-    blocks.push(
+    graph.push(page("WebPage", { about: { "@id": ORG_ID } }));
+    if (route.faqs.length) graph.push(faqPage(route, url));
+  } else if (route.category === "tool") {
+    graph.push(page("WebPage", { breadcrumb: { "@id": `${url}#breadcrumb` } }), crumbs(url, [{ name: "Tools", path: "/tools" }, { name: route.h1, path: route.path }]));
+    if (route.faqs.length) graph.push(faqPage(route, url));
+  } else if (HUBS[route.path]) {
+    const hub = HUBS[route.path];
+    const items = ALL_ROUTES.filter((r) => r.path.startsWith(hub.prefix) && !r.noindex);
+    graph.push(
+      page("CollectionPage", { breadcrumb: { "@id": `${url}#breadcrumb` }, mainEntity: { "@id": `${url}#list` } }),
       {
-        "@context": "https://schema.org",
-        "@type": "Organization",
-        name: "Site Host Finder",
-        url: `${BASE_URL}/`,
-        logo: { "@type": "ImageObject", url: `${BASE_URL}/favicon.svg` },
+        "@type": "ItemList",
+        "@id": `${url}#list`,
+        numberOfItems: items.length,
+        itemListElement: items.map((r, i) => ({ "@type": "ListItem", position: i + 1, url: `${BASE_URL}${r.path}`, name: r.h1 })),
       },
-      {
-        "@context": "https://schema.org",
-        "@type": "WebSite",
-        name: "Site Host Finder",
-        url: `${BASE_URL}/`,
-      },
+      crumbs(url, [{ name: hub.name, path: route.path }]),
     );
-  }
-
-  if (route.category === "guide" && route.schemaType === "Article") {
-    blocks.push({
-      "@context": "https://schema.org",
-      "@type": "Article",
-      headline: route.h1,
-      description: route.description,
-      url,
-      mainEntityOfPage: url,
-      inLanguage: "en",
-      datePublished: route.datePublished,
-      dateModified: route.dateModified,
-      author: { "@type": "Person", name: AUTHOR.name, url: `${BASE_URL}${AUTHOR.url}`, sameAs: [AUTHOR.github] },
-      publisher: { "@type": "Organization", name: "Site Host Finder", url: `${BASE_URL}/`, logo: { "@type": "ImageObject", url: `${BASE_URL}/favicon.svg` } },
-    });
-    const section = route.section === "hosts" ? { name: "Hosting providers", item: `${BASE_URL}/hosts` } : { name: "Blog", item: `${BASE_URL}/guides` };
-    blocks.push({
-      "@context": "https://schema.org",
-      "@type": "BreadcrumbList",
-      itemListElement: [
-        { "@type": "ListItem", position: 1, name: "Home", item: `${BASE_URL}/` },
-        { "@type": "ListItem", position: 2, ...section },
-        { "@type": "ListItem", position: 3, name: route.h1, item: url },
-      ],
-    });
-    if (route.faqs.length) {
-      blocks.push({
-        "@context": "https://schema.org",
-        "@type": "FAQPage",
-        mainEntity: route.faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+  } else if (route.category === "guide" && route.schemaType === "Article") {
+    const section = route.section === "hosts" ? { name: "Hosting providers", path: "/hosts" } : { name: "Blog", path: "/guides" };
+    const words = (route.body || "").split(/\s+/).filter(Boolean).length;
+    graph.push(
+      page("WebPage", { breadcrumb: { "@id": `${url}#breadcrumb` }, ...(route.image ? { primaryImageOfPage: { "@id": `${url}#primaryimage` } } : {}) }),
+      {
+        "@type": route.section === "hosts" ? "Article" : "BlogPosting",
+        "@id": `${url}#article`,
+        headline: route.h1,
+        description: route.description,
+        url,
+        mainEntityOfPage: { "@id": `${url}#webpage` },
+        isPartOf: { "@id": `${url}#webpage` },
+        inLanguage: "en",
+        articleSection: section.name,
+        keywords: route.keywords.join(", ") || undefined,
+        wordCount: words || undefined,
+        datePublished: route.datePublished,
+        dateModified: route.dateModified,
+        author: { "@id": PERSON_ID },
+        publisher: { "@id": ORG_ID },
+        ...(route.image ? { image: { "@id": `${url}#primaryimage` } } : {}),
+      },
+      crumbs(url, [section, { name: route.h1, path: route.path }]),
+    );
+    if (route.image) {
+      graph.push({
+        "@type": "ImageObject",
+        "@id": `${url}#primaryimage`,
+        url: `${BASE_URL}${route.image.src}`,
+        contentUrl: `${BASE_URL}${route.image.src}`,
+        width: route.image.width,
+        height: route.image.height,
+        caption: route.image.alt,
       });
     }
-  } else if (route.category === "guide" || route.category === "policy") {
-    blocks.push({
-      "@context": "https://schema.org",
-      "@type": "WebPage",
-      name: route.h1,
-      url,
-      description: route.description,
-      inLanguage: "en",
-    });
+    if (route.faqs.length) graph.push(faqPage(route, url));
+  } else if (route.path === "/about") {
+    graph.push(
+      page("AboutPage", { mainEntity: { "@id": PERSON_ID }, about: { "@id": ORG_ID }, breadcrumb: { "@id": `${url}#breadcrumb` } }),
+      crumbs(url, [{ name: "About", path: "/about" }]),
+    );
+  } else if (route.path === "/contact") {
+    graph.push(page("ContactPage", { about: { "@id": ORG_ID }, breadcrumb: { "@id": `${url}#breadcrumb` } }), crumbs(url, [{ name: "Contact", path: "/contact" }]));
+  } else {
+    graph.push(page("WebPage", { breadcrumb: { "@id": `${url}#breadcrumb` } }), crumbs(url, [{ name: route.h1, path: route.path }]));
   }
 
-  return blocks.map((b) => `<script type="application/ld+json">${JSON.stringify(b)}</script>`).join("\n    ");
+  const json = JSON.stringify({ "@context": "https://schema.org", "@graph": graph }).replace(/</g, "\\u003c");
+  return `<script type="application/ld+json">${json}</script>`;
 }
 
 // ---------- SSR bundle ----------

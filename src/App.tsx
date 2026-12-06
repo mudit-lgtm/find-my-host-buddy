@@ -4,6 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import type { ReactNode } from "react";
+import { CookieConsent } from "@/components/CookieConsent";
 import Index from "./pages/Index";
 import Results from "./pages/Results";
 import GoHostinger from "./pages/GoHostinger";
@@ -40,6 +41,7 @@ export const AppShell = ({ children }: { children: ReactNode }) => (
       <Toaster />
       <Sonner />
       {children}
+      <CookieConsent />
     </TooltipProvider>
   </QueryClientProvider>
 );

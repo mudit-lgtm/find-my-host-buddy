@@ -78,6 +78,8 @@ export interface RouteContent {
   changefreq: "weekly" | "monthly" | "yearly";
   priority: string;
   schemaType?: "WebApplication" | "Article" | "HowTo" | "WebPage";
+  /** Lead image (first figure in the body) for Article schema. */
+  image?: { src: string; width: number; height: number; alt: string };
   /** Long-form Markdown body (guides, provider pages). Rendered by GuidePage. */
   body?: string;
   /** ISO dates for Article schema and the visible byline. */
@@ -732,9 +734,9 @@ export const POLICY_ROUTES: RouteContent[] = [
     intro: "Site Host Finder respects your privacy. This page explains what data we collect, how we use it, who we share it with, your rights, and how to contact us about privacy.",
     keywords: ["privacy policy"],
     sections: [
-      { heading: "Information we collect", body: "We do not require accounts. Domain lookups are processed in real time and not stored against your identity. Server logs may temporarily contain IP addresses for abuse prevention (deleted within 30 days). Our analytics provider (Google Analytics 4) sets cookies." },
+      { heading: "Information we collect", body: "We do not require accounts. Domain lookups are processed in real time and not stored against your identity. Server logs may temporarily contain IP addresses for abuse prevention (deleted within 30 days). If we enable analytics (Google Analytics 4), it sets cookies only according to your cookie choice." },
       { heading: "Advertising", body: "We display ads via Google AdSense. Google and its partners may use cookies to serve and measure ads. You can manage or opt out of personalised advertising via Google Ads Settings (adssettings.google.com) and aboutads.info. We do not use any other advertising network." },
-      { heading: "Cookies", body: "Cookies are used for analytics and advertising. You may disable cookies in your browser — the tools still work without them." },
+      { heading: "Cookies and your choices", body: "Third-party vendors, including Google, use cookies to serve ads based on your prior visits to this and other websites. Google's use of advertising cookies enables it and its partners to serve ads based on your visits to this site and/or other sites on the internet. Visitors in the EEA, the UK and Switzerland are asked for consent through Google's certified consent message (IAB TCF); everyone else sees our cookie banner, where you can accept, reject non-essential cookies or choose per category. If you decline personalised advertising, Google shows non-personalised ads only. You can change your choice at any time with the 'Cookie settings' link in the footer, opt out of personalised advertising at adssettings.google.com, or learn how Google uses data at policies.google.com/technologies/partner-sites. The tools work whether or not you accept cookies." },
       { heading: "Third-party services", body: "Google AdSense, Google Analytics, our backend infrastructure provider, and the public data sources our tools query (DNS resolvers, WHOIS registries, IP registries and the target website itself). Each has its own privacy policy. We never sell your data." },
       { heading: "Your rights", body: "EU/UK/California residents may request access, deletion, or portability of any personal data we hold. Email contact@sitehostfinder.online." },
       { heading: "Changes", body: "We may update this policy. Material changes will be announced on this page with a revised date." },
@@ -749,6 +751,7 @@ export const POLICY_ROUTES: RouteContent[] = [
       { label: "Google Ads Settings", href: "https://adssettings.google.com", rel: "noopener noreferrer" },
       { label: "AboutAds opt-out", href: "https://www.aboutads.info", rel: "noopener noreferrer" },
     ],
+    dateModified: "2026-12-06",
     category: "policy",
     changefreq: "yearly",
     priority: "0.3",

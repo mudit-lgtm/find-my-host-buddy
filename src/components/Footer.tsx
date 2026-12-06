@@ -90,7 +90,12 @@ export function Footer() {
             © {new Date().getFullYear()} Site Host Finder. Built and maintained by{" "}
             <a href="/about" className="text-foreground hover:text-primary">Mudit Agarwal</a>.
           </p>
-          <p>Some links to hosting providers are affiliate links. <a href="/disclaimer" className="underline hover:text-primary">Disclosure</a></p>
+          <p className="flex flex-wrap gap-x-3 gap-y-1">
+            <span>Some links to hosting providers are affiliate links. <a href="/disclaimer" className="underline hover:text-primary">Disclosure</a></span>
+            <button type="button" onClick={() => window.dispatchEvent(new Event("open-cookie-settings"))} className="underline hover:text-primary">
+              Cookie settings
+            </button>
+          </p>
         </div>
       </div>
     </footer>

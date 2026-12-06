@@ -75,6 +75,30 @@ export function Markdown({ source }: { source: string }) {
       continue;
     }
 
+    // Figure: ![alt text](/path.webp "Caption"){1500x700}
+    const img = line.match(/^!\[([^\]]+)\]\((\S+?)(?:\s+"([^"]+)")?\)(?:\{(\d+)x(\d+)\})?\s*$/);
+    if (img) {
+      const [, alt, src, caption, w, h] = img;
+      blocks.push(
+        <figure key={key} className="my-8 lg:-mx-24">
+          <a href={src} target="_blank" rel="noopener" aria-label={`Open full-size image: ${alt}`} className="block">
+          <img
+            src={src}
+            alt={alt}
+            width={w ? Number(w) : undefined}
+            height={h ? Number(h) : undefined}
+            loading={k <= 2 ? "eager" : "lazy"}
+            decoding="async"
+            className="h-auto w-full rounded-lg border bg-white"
+          />
+          </a>
+          {caption && <figcaption className="mt-2 text-center text-sm text-muted-foreground">{inline(caption, key)}</figcaption>}
+        </figure>,
+      );
+      i++;
+      continue;
+    }
+
     if (line.startsWith("## ")) {
       const t = line.slice(3).trim();
       blocks.push(<h2 key={key} id={slugify(t)} className="mt-10 mb-3 scroll-mt-20 font-display text-2xl font-bold text-foreground">{t}</h2>);
@@ -146,7 +170,7 @@ export function Markdown({ source }: { source: string }) {
     while (
       i < lines.length &&
       lines[i].trim() &&
-      !/^(## |### |> |\||- |\d+\. |```)/.test(lines[i])
+      !/^(## |### |> |\||- |\d+\. |```|!\[)/.test(lines[i])
     ) buf.push(lines[i++]);
     blocks.push(<p key={key} className="my-4 text-muted-foreground leading-relaxed">{inline(buf.join(" "), key)}</p>);
   }
