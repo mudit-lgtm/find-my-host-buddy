@@ -113,7 +113,8 @@ Cloudflare's proxy sits in front of millions of sites, so "Cloudflare" is the mo
 2. If it's a CDN or a big cloud, open the DNS lookup and check CNAMEs, nameservers and MX.
 3. Check the headers for a host or platform signature.
 4. Run the [CMS detector](/tools/cms-detector). Knowing it's WordPress, Shopify or Wix narrows the options a lot.
-5. If you still only see a CDN, the owner has hidden the origin on purpose. Contacting the site owner is the only reliable route left.`,
+5. If you still only see a CDN, the owner has hidden the origin on purpose. Contacting the site owner is the only reliable route left.
+6. Checking two sites at once, such as your own against a competitor's? [Domain compare](/tools/domain-compare) runs these same signals on both domains side by side.`,
     faqs: [
       { q: "Can I find out where a website is hosted for free?", a: "Yes. IP ownership, DNS records and HTTP headers are all public. Our host checker, DNS lookup and header checker are free and need no signup." },
       { q: "Why do different hosting checkers give different answers?", a: "They use different signals. One reports the IP owner (which could be a CDN or cloud), another matches nameservers (which could just be the registrar), and some use their own databases. Comparing IP owner, DNS and headers gives the most reliable answer." },
@@ -263,6 +264,7 @@ Write down the host, the registrar, the DNS provider and the login email in a pa
     related: [
       { label: "Registrar vs host vs DNS provider", href: "/guides/domain-registrar-vs-web-host-vs-dns-provider" },
       { label: "Find the real host behind Cloudflare", href: "/guides/website-behind-cloudflare-find-real-host" },
+      { label: "How to choose web hosting", href: "/guides/best-web-hosting-for-beginners" },
       { label: "WHOIS lookup", href: "/tools/whois-lookup" },
       { label: "Host checker", href: "/" },
     ],
@@ -326,6 +328,7 @@ Four lookups, four answers, one for each role.`,
       { label: "Where is my website hosted?", href: "/guides/find-who-hosts-your-own-website" },
       { label: "DNS records explained", href: "/guides/dns-records-explained" },
       { label: "How to move a website to a new host", href: "/guides/how-to-move-a-website-to-a-new-host" },
+      { label: "What is web hosting?", href: "/guides/what-is-web-hosting" },
     ],
     outbound: [ext("ICANN — Registrants' benefits and responsibilities", "https://www.icann.org/resources/pages/benefits-2013-09-16-en")],
   }),
@@ -579,7 +582,7 @@ Preview the site on the new server without changing public DNS:
 - Use the host's temporary URL or preview domain, or
 - Edit your computer's **[hosts file](https://en.wikipedia.org/wiki/Hosts_%28file%29)** to point the domain at the new IP: \`203.0.113.10 example.com www.example.com\` (\`/etc/hosts\` on Mac/Linux, \`C:\\Windows\\System32\\drivers\\etc\\hosts\` on Windows).
 
-Click through key pages, forms, checkout and logins. Check that the PHP version meets [WordPress's current requirements](https://wordpress.org/about/requirements/) (if you use WordPress) and that file permissions match.
+Click through key pages, forms, checkout and logins. Check that the PHP version meets [WordPress's current requirements](https://wordpress.org/about/requirements/) (if you use WordPress) and that file permissions match. If the new host gave you a different IP for a service like SFTP or a database you're connecting to remotely, run a [port checker](/tools/port-checker) against it first — a closed port usually means a firewall rule, not a bad hosts-file edit.
 
 ## Step 5: plan email separately
 
@@ -597,6 +600,7 @@ Issue the certificate on the new host (most do it automatically with [Let's Encr
 - [Host checker](/) shows the new provider.
 - [SSL checker](/tools/ssl-checker) shows a valid certificate for both the root domain and \`www\`.
 - [HTTP headers](/tools/http-headers) return 200 and your redirects still work.
+- A [website down checker](/tools/website-down-checker) confirms the site answers from outside your own network and DNS cache, which is the only way to be sure what everyone else is actually seeing.
 
 ## Step 8: wait, then cancel
 
