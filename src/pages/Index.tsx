@@ -93,7 +93,10 @@ const USE_CASES = [
   { title: "You're vetting a vendor", body: "A bank or payment page on a cheap shared server, or a brand-new domain, is worth a second look." },
 ];
 
-const LATEST = [...GUIDE_ROUTES].slice(0, 6);
+// Every guide, not just the first few: the homepage is the site's strongest
+// page, so every guide (including the beginner/affiliate ones that don't
+// otherwise get much internal linking) should get a link from here.
+const LATEST = GUIDE_ROUTES;
 
 const Index = () => {
   return (
